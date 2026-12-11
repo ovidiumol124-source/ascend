@@ -230,3 +230,15 @@ textarea.in{height:auto;min-height:70px;padding:12px 14px;resize:none;line-heigh
 .th-aero .top b,.th-aero h1,.th-aero .h{text-shadow:0 1px 0 rgba(255,255,255,.7)}
 .th-aero .scene{box-shadow:0 10px 28px -10px rgba(0,70,130,.5);border:1px solid rgba(255,255,255,.8)}
 .th-aero .badge{background:rgba(255,255,255,.85);box-shadow:0 2px 8px rgba(0,70,130,.2)}
+
+.dock{position:absolute;left:18px;right:18px;bottom:calc(96px + var(--sab));z-index:40;pointer-events:none;transform-origin:50% 100%;filter:drop-shadow(0 14px 24px rgba(0,0,0,.45))}
+.dock>*{pointer-events:auto}
+.dock .btn{transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+.dock .btn:active{transform:scale(.93,1.06)}
+.dock.in{animation:jellyIn .75s cubic-bezier(.2,.9,.3,1) both}
+.dock.wob .btn.sp{animation:jellyWob .55s ease-out}
+.dock.out{animation:jellyOut .32s ease-in forwards;pointer-events:none}
+@keyframes jellyIn{0%{transform:translateY(70px) scale(.88,1.18);opacity:0}40%{transform:translateY(-10px) scale(1.07,.9);opacity:1}60%{transform:translateY(3px) scale(.96,1.05)}78%{transform:translateY(-1px) scale(1.02,.98)}100%{transform:none}}
+@keyframes jellyWob{0%{transform:scale(1)}25%{transform:scale(1.07,.9)}45%{transform:scale(.95,1.06)}65%{transform:scale(1.025,.975)}85%{transform:scale(.99,1.01)}100%{transform:scale(1)}}
+@keyframes jellyOut{0%{transform:none;opacity:1}30%{transform:scale(1.04,.94)}100%{transform:translateY(90px) scale(.94,1.08);opacity:0}}
+@media (prefers-reduced-motion:reduce){.dock.in,.dock.wob .btn:first-child,.dock.out{animation-duration:.01s}}
