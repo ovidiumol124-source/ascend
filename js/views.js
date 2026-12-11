@@ -383,6 +383,11 @@ const priceOf = (key) => { for (const L of [D.TOPS, D.BOTTOMS, D.SOCKS, D.SHOES]
 const unpaid = (lk) => [lk.top, lk.bottom, lk.shoes].concat(lk.acc || []).filter((k) => priceOf(k) > 0 && !S().owned[k]);
 V.me = {
   tab: 'me',
+  dock() {
+    const s = S(), lk = lookOf(); if (JSON.stringify(lk) === JSON.stringify(s.look)) return '';
+    const cost = unpaid(lk).reduce((a, k) => a + priceOf(k), 0);
+    return `<div class="row" style="gap:8px">${cost ? `<button class="btn ghost" data-a="lkReset" aria-label="Renunță la probă" style="width:52px;flex:none;padding:0">${icon('x')}</button>` : ''}<button class="btn sp" data-a="lkSave" ${cost > s.cry ? 'disabled' : ''} style="${cost ? 'background:#7DD3FC' : ''}">${cost ? (cost > s.cry ? `Îți lipsesc ${cost - s.cry} cristale` : `Cumpără și poartă · ${cost} cristale`) : 'Salvează ținuta'}</button></div>`;
+  },
   html() {
     const s = S(), c = A.C(), lk = lookOf(), tab = ui.meTab;
     const corp = tab === 'corp';
@@ -399,7 +404,7 @@ V.me = {
       <div class="card st" style="height:340px;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:0"><div style="position:absolute;width:260px;height:260px;border-radius:50%;background:var(--accent);opacity:.08;top:40px"></div>${A.body(view, { size: 0.8 })}<span class="badge" style="color:${corp ? 'var(--muted)' : cost ? '#7DD3FC' : 'var(--accent)'}">${corp ? 'Forma corpului' : cost ? 'Probezi gratis' : 'Ținuta ta'}</span></div>
       ${seg('me', [['corp', 'Corp'], ['haine', 'Haine'], ['acc', 'Accesorii']], tab, 'meTab')}
       <div class="st">${ctrl}</div>
-      ${changed ? `<div class="st" style="position:sticky;bottom:84px;margin:0 -18px;padding:22px 18px 10px;background:linear-gradient(to bottom,transparent,var(--bg) 38%);pointer-events:none"><div style="pointer-events:auto">${true ? `<button class="btn" data-a="lkSave" ${cost > s.cry ? 'disabled' : ''} style="${cost ? 'background:#7DD3FC' : ''};box-shadow:0 10px 30px -10px rgba(0,0,0,.7)">${cost ? (cost > s.cry ? `Îți lipsesc ${cost - s.cry} cristale` : `Cumpără și poartă · ${cost} cristale`) : 'Salvează ținuta'}</button>${cost ? '<button class="btn ghost" data-a="lkReset" style="margin-top:8px">Renunță la probă</button>' : ''}` : ''}</div></div>` : ''}`;
+      ${changed ? '<div style="height:84px"></div>' : ''}`;
   }
 };
 ACT.meTab = (el) => { ui.meTab = el.dataset.v; A.refresh(); };

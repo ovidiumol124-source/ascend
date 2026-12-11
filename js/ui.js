@@ -86,6 +86,7 @@ A.go = (v, p = {}, opt = {}) => {
   after(el);
   setTimeout(() => el.classList.remove('enter'), 1000);
   if (V[v].mounted) V[v].mounted(el, p);
+  dock();
 };
 A.back = () => { const prev = stack.pop(); if (prev) A.go(prev.v, prev.p, { dir: -1 }); else A.go('home', {}, { dir: -1 }); };
 A.open = (v, p) => A.go(v, p, { push: true });
@@ -100,7 +101,18 @@ A.refresh = () => {
   old.scrollTop = st;
   after(old, segs, nums);
   if (V[cur.v].mounted) V[cur.v].mounted(old, cur.p);
+  dock();
 };
+
+/* ---------- bara plutitoare de jos (ex: Cumpără și poartă), cu efect de gelatină ---------- */
+function dock() {
+  const v = cur && V[cur.v]; const html = v && v.dock ? v.dock(cur.p) : '';
+  let el = app.querySelector('.dock:not(.out)');
+  if (!html) { if (el) { el.classList.add('out'); el.addEventListener('animationend', () => el.remove(), { once: true }); setTimeout(() => el.remove(), 400); } return; }
+  if (!el) { el = document.createElement('div'); el.className = 'dock in'; el.innerHTML = html; app.insertBefore(el, tabbar); el.addEventListener('animationend', () => el.classList.remove('in'), { once: true }); return; }
+  if (el.innerHTML !== html) { el.innerHTML = html; el.classList.remove('wob'); void el.offsetWidth; el.classList.add('wob'); }
+}
+A.dock = dock;
 function after(el, segs = {}, nums = {}) {
   el.querySelectorAll('.seg[data-seg]').forEach((s) => {
     const on = s.querySelector('button.on'); let ind = s.querySelector('.ind');
