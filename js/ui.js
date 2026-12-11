@@ -202,4 +202,23 @@ A.applyTheme = () => {
   r.setProperty('--glow', th[6] + '55');
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', th[0]);
 };
+/* ---------- butonul / gestul Back de pe Android ---------- */
+A.hwBack = () => {
+  if (A.sheetOpen()) { A.closeSheet(); return true; }
+  if (stack.length) { A.back(); return true; }
+  if (cur && cur.v !== 'home' && cur.v !== 'onboard') { A.go('home', {}, { reset: true, dir: -1 }); return true; }
+  return false;
+};
+if (window.ASCEND_STANDALONE && window.history && history.pushState) {
+  let leaving = false;
+  const arm = () => { try { history.pushState({ ascend: 1 }, ''); } catch (e) { /* none */ } };
+  try { history.replaceState({ ascend: 0 }, ''); } catch (e) { /* none */ }
+  arm();
+  window.addEventListener('popstate', () => {
+    if (leaving) return;
+    if (A.hwBack()) { arm(); return; }
+    leaving = true; history.back();
+  });
+}
+
 })();
