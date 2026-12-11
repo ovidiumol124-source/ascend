@@ -39,7 +39,8 @@ const THEMES = {
   apus: { n: 'Apus', p: 400, v: ['#170D10', '#24151A', '#2E1B21', '#3C2530', '#FCEDE6', '#C9A3A0', '#FF8A3D', '#170D10'] },
   neon: { n: 'Neon violet', p: 500, v: ['#0C0818', '#160F28', '#1D1534', '#2B2048', '#F1EDFF', '#A79BC9', '#C084FC', '#0C0818'] },
   aur: { n: 'Aur regal', p: 600, v: ['#0F0D08', '#1B1810', '#242015', '#332D1D', '#FBF5E6', '#B8AA86', '#F5C542', '#0F0D08'] },
-  tokyo: { n: 'Tokyo noaptea', p: 800, v: ['#08091A', '#121433', '#191B40', '#262957', '#EEF0FF', '#9AA0CF', '#FF5C8A', '#08091A'] }
+  tokyo: { n: 'Tokyo noaptea', p: 800, v: ['#08091A', '#121433', '#191B40', '#262957', '#EEF0FF', '#9AA0CF', '#FF5C8A', '#08091A'] },
+  aero: { n: 'Frutiger Aero', p: 700, light: true, prev: 'linear-gradient(180deg,#2E9BE6,#BDEBFF 55%,#7FD35A)', v: ['#CDEFFF', 'rgba(255,255,255,.6)', 'rgba(255,255,255,.75)', 'rgba(0,90,150,.18)', '#0B3550', '#3F6E8C', '#0A8BD6', '#FFFFFF'] }
 };
 const TOPS = [['tricou', 'Tricou', 0], ['hanorac', 'Hanorac', 0], ['maieu', 'Maieu', 0], ['pulover', 'Pulover', 70], ['trening', 'Bluză trening', 90], ['hawaiana', 'Cămașă de vară', 110], ['camasa', 'Cămașă', 80], ['geaca', 'Geacă bomber', 120], ['varsity', 'Geacă varsity', 180], ['vesta', 'Vestă tactică', 160], ['uniforma', 'Uniformă', 200], ['kimono', 'Kimono', 250], ['trench', 'Trench lung', 300], ['nimic', 'Fără', 0]];
 const BOTTOMS = [['scurti', 'Scurți', 0], ['lungi', 'Lungi', 0], ['jogger', 'Jogger', 60], ['treningp', 'Trening', 60], ['blugi', 'Blugi', 90], ['cargo', 'Cargo', 100], ['largi', 'Largi', 120], ['hakama', 'Hakama', 220], ['nimic', 'Fără', 0]];
