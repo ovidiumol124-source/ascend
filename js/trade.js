@@ -160,7 +160,7 @@ const setHtml = () => `<h2>Regulile tale</h2><div class="grid3" style="margin-to
   <div class="field"><span>Checklist A+ (un punct pe rând)</span><textarea class="in" data-in="sIn" data-k="check" style="min-height:200px">${esc(st.check)}</textarea></div><button class="btn" data-a="sSave">Salvează regulile</button>`;
 ACT.tSetOpen = () => { const t = T(); Object.assign(st, { maxT: t.maxT, maxL: t.maxL, goal: t.goal, check: t.check.join('\n') }); A.openSheet(setHtml()); };
 ACT.sIn = (el) => { st[el.dataset.k] = el.value; };
-ACT.sSave = () => { const t = T(); t.maxT = Math.max(1, Math.min(20, +st.maxT || 2)); t.maxL = Math.max(1, Math.min(20, +st.maxL || 2)); t.goal = Math.max(1, +st.goal || 400); const c = String(st.check).split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 15).map((x) => x.slice(0, 120)); t.check = c.length ? c : CHECK0.slice(); Store.save(); A.closeSheet(); A.refresh(); A.toast('Reguli salvate'); };
+ACT.sSave = () => { const t = T(); t.maxT = Math.max(1, Math.min(20, +st.maxT || 2)); t.maxL = Math.max(1, Math.min(20, +st.maxL || 2)); t.goal = Math.max(1, +st.goal || 400); const c = String(st.check).split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 15).map((x) => x.slice(0, 120)); t.check = c.length ? c : CHECK0.slice(); t.setT = Date.now(); Store.save(); A.closeSheet(); A.refresh(); A.toast('Reguli salvate'); };
 /* ---------- calendar + progres trading ---------- */
 const cnt = (x) => x.sum ? (+x.cnt || 0) : 1;
 const wins = (x) => x.sum ? (+x.wins || 0) : (x.pnl > 0 ? 1 : 0);

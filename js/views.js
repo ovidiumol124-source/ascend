@@ -95,10 +95,10 @@ ACT.check = (el) => {
   if (wd) { undo(tk, wd); return; }
   if (tk.photo) A.proof(tk, el); else complete(tk, null, el);
 };
-function complete(tk, pid, el) {
+function complete(tk, pid, el, ai) {
   const s = S(), t = today();
   s.days[t] = s.days[t] || {}; s.days[t].done = s.days[t].done || {};
-  s.days[t].done[tk.id] = { t: Date.now(), ph: pid || null };
+  s.days[t].done[tk.id] = { t: Date.now(), ph: pid || null }; if (ai) s.days[t].done[tk.id].ai = ai;
   const cr = CRY[tk.freq][tk.diff]; s.cry += cr;
   s.acts.push({ id: A.uid(), t: Date.now(), txt: `a bifat „${tk.name}”${pid ? ' cu poză' : ''}`, cat: tk.cat });
   if (s.acts.length > 30) s.acts = s.acts.slice(-30);
@@ -142,7 +142,7 @@ ACT.photo = async (inp) => {
   let img; try { img = await loadImg(f); } catch (e) { st.textContent = 'Nu am putut deschide poza. Încearcă alta.'; return; }
   const thumb = fit(img, 420).toDataURL('image/jpeg', 0.74);
   pv.innerHTML = `<img src="${thumb}" alt="Poza ta" style="width:100%;height:100%;object-fit:cover;animation:fadein .4s"><i class="scan"></i>`;
-  let ok = true, motiv = '';
+  let ok = true, motiv = '', aiDone = false;
   const smp = Store.sample;
   if (tk.ai && smp) {
     st.innerHTML = '<span class="row" style="gap:8px"><i class="spinner"></i> AI-ul verifică poza…</span>';
@@ -151,7 +151,7 @@ ACT.photo = async (inp) => {
       if (lim && lim.images) {
         const blob = await new Promise((r) => fit(img, 768).toBlob(r, 'image/jpeg', 0.8));
         const r = await smp.json(`Ești verificatorul de dovezi al unei aplicații de obiceiuri. Taskul utilizatorului: "${tk.name}" (categoria ${catOf(tk.cat).n}). Uită-te la poză și decide dacă e o dovadă plauzibilă că a făcut taskul. Fii îngăduitor: o poză cu sala, cu o carte deschisă, cu o sticlă de apă sau cu locul activității e suficientă. Respinge doar poze care clar nu au legătură (ex: tavan gol, ecran negru). Răspunde doar cu JSON: {"ok": true sau false, "motiv": "o propoziție scurtă în română, la persoana a doua"}`, { images: [blob], modelTier: 'quick' });
-        ok = !!(r && r.ok); motiv = (r && r.motiv) || '';
+        ok = !!(r && r.ok); motiv = (r && r.motiv) || ''; aiDone = true;
       } else motiv = 'Verificarea pozelor nu e disponibilă aici. Am acceptat-o.';
     } catch (e) { ok = true; motiv = e && e.code === 'not_granted' ? 'Verificarea AI e oprită. Am acceptat poza.' : 'Verificarea AI nu a mers acum. Am acceptat poza.'; }
   }
@@ -164,7 +164,7 @@ ACT.photo = async (inp) => {
   st.innerHTML = `<span class="acc" style="font-weight:700">✓ Dovadă acceptată.</span> ${esc(motiv)}`;
   const pid = A.uid();
   await Store.savePhoto(pid, { d: thumb, task: tk.id, day: today(), t: Date.now() });
-  setTimeout(() => { A.closeSheet(); setTimeout(() => complete(tk, pid, ui.proofEl), 260); }, 900);
+  setTimeout(() => { A.closeSheet(); setTimeout(() => complete(tk, pid, ui.proofEl, aiDone ? 'ok' : null), 260); }, 900);
 };
 
 /* ---------- compare ---------- */
@@ -236,7 +236,7 @@ V.task = {
       for (let k = startH; k <= addDays(wkStart(end), 6); k = addDays(k, 1)) { const fz = (s.days[k] || {}).freeze; const dn = A.taskDone(tk.id, k); cells.push(`<i style="background:${k > end || k < st ? 'transparent' : dn ? c.c : fz ? '#1D3B4A' : 'var(--line)'}"></i>`); }
       const weeks = []; for (let i = 11; i >= 0; i--) { const w = addDays(wkStart(t), -7 * i); let n = 0; for (let k = w; k <= addDays(w, 6); k = addDays(k, 1)) if (A.taskDone(tk.id, k)) n++; weeks.push(n); }
       const mx = Math.max(1, ...weeks);
-      const log = daysList.slice(-4).reverse().map((k) => { const e = s.days[k].done[tk.id]; return `<div class="mini row" style="margin-bottom:6px"><i style="width:8px;height:8px;border-radius:4px;background:${c.c}"></i><span class="sp">${esc(A.niceDate(k))}</span><span class="muted" style="font-size:12px">${e.ph ? 'cu poză · ' : ''}+${PTS[tk.freq][tk.diff]}</span></div>`; }).join('');
+      const log = daysList.slice(-4).reverse().map((k) => { const e = s.days[k].done[tk.id]; return `<div class="mini row" style="margin-bottom:6px"><i style="width:8px;height:8px;border-radius:4px;background:${c.c}"></i><span class="sp">${esc(A.niceDate(k))}</span><span class="muted" style="font-size:12px">${e.ai === 'no' ? '<span style="color:#FF6B6B">poză respinsă de AI</span> · ' : e.ai === 'ok' ? 'verificată AI · ' : e.ph ? 'cu poză · ' : ''}+${PTS[tk.freq][tk.diff]}</span></div>`; }).join('');
       body = `<div class="card st"><div class="row"><b class="sp" style="font-size:13px">Ultimele 16 săptămâni</b><span class="muted" style="font-size:11px">${doneN} bifări</span></div><div class="heat" style="margin-top:10px;grid-template-columns:repeat(16,minmax(0,1fr))">${cells.join('')}</div></div>
         <div class="card st"><b style="font-size:13px">Pe săptămână</b><div style="display:flex;align-items:flex-end;gap:6px;height:80px;margin-top:10px">${weeks.map((n) => `<i style="flex:1;border-radius:6px 6px 3px 3px;background:${c.c};opacity:${n ? 1 : .25};height:${Math.max(6, 100 * n / mx)}%;animation:grow .7s var(--ease) both;transform-origin:bottom"></i>`).join('')}</div></div>
         <div class="st"><b style="font-size:13px;display:block;margin-bottom:8px">Ultimele bifări</b>${log || '<div class="empty">Încă nicio bifă.</div>'}</div>`;
@@ -409,7 +409,7 @@ ACT.lkReset = () => { ui.tryLook = null; A.refresh(); };
 ACT.lkSave = (el) => {
   const s = S(), lk = lookOf(), up = unpaid(lk), cost = up.reduce((a, k) => a + priceOf(k), 0);
   if (cost > s.cry) return;
-  s.cry -= cost; up.forEach((k) => { s.owned[k] = 1; }); s.look = JSON.parse(JSON.stringify(lk)); ui.tryLook = null;
+  s.cry -= cost; up.forEach((k) => { s.owned[k] = 1; }); s.look = JSON.parse(JSON.stringify(lk)); s.lookT = Date.now(); ui.tryLook = null;
   Store.save(); const r = el.getBoundingClientRect(); A.burst(r.left + r.width / 2, r.top, ['#7DD3FC', '#C6F432', '#fff'], 34); A.vib(20);
   A.toast(cost ? `Cumpărat! −${cost} cristale` : 'Ținuta a fost salvată'); A.refresh();
 };
@@ -448,20 +448,20 @@ ACT.shTab = (el) => { ui.shopTab = el.dataset.v; A.refresh(); };
 ACT.clTab = (el) => { ui.compTab = el.dataset.v; A.refresh(); };
 ACT.cl = (el) => { compLook()[el.dataset.k] = el.dataset.v; A.refresh(); };
 ACT.clAcc = (el) => { const cl = compLook(); cl.acc = cl.acc || []; const k = el.dataset.v; cl.acc = cl.acc.includes(k) ? cl.acc.filter((x) => x !== k) : cl.acc.concat(k); A.refresh(); };
-ACT.clSave = () => { S().comp.look = JSON.parse(JSON.stringify(compLook())); ui.tryComp = null; Store.save(); A.toast('Salvat'); A.refresh(); };
+ACT.clSave = () => { S().compT = Date.now(); S().comp.look = JSON.parse(JSON.stringify(compLook())); ui.tryComp = null; Store.save(); A.toast('Salvat'); A.refresh(); };
 ACT.compBuy = (el) => {
   const s = S(); if (s.cry < D.COMPANION_PRICE) return;
-  s.cry -= D.COMPANION_PRICE; s.comp.owned = true; s.comp.look = JSON.parse(JSON.stringify(compLook())); ui.tryComp = null;
+  s.cry -= D.COMPANION_PRICE; s.comp.owned = true; s.compT = Date.now(); s.comp.look = JSON.parse(JSON.stringify(compLook())); ui.tryComp = null;
   Store.save(); const r = el.getBoundingClientRect(); A.burst(r.left + r.width / 2, r.top, ['#F5C542', '#F472B6', '#fff'], 70); A.vib(40);
   A.refresh(); A.invalidate();
   if (A.C().loc >= 2) { s.comp.met = true; Store.save(); setTimeout(() => A.playMeet(), 900); } else A.toast('Vă veți întâlni pe Strada goală');
 };
 ACT.theme = (el) => {
   const s = S(), k = el.dataset.v, t = D.THEMES[k];
-  if (s.owned[k]) { s.theme = k; Store.save(); A.applyTheme(); A.refresh(); return; }
+  if (s.owned[k]) { s.theme = k; s.themeT = Date.now(); Store.save(); A.applyTheme(); A.refresh(); return; }
   if (ui.themeTry === k) {
     if (s.cry < t.p) { A.toast(`Îți lipsesc ${t.p - s.cry} cristale`); return; }
-    s.cry -= t.p; s.owned[k] = 1; s.theme = k; ui.themeTry = null; Store.save(); A.applyTheme(); A.refresh(); const r = el.getBoundingClientRect(); A.burst(r.left + r.width / 2, r.top + 30, [t.v[6], '#fff'], 40); A.toast(`Tema ${t.n} e a ta`); return;
+    s.cry -= t.p; s.owned[k] = 1; s.theme = k; s.themeT = Date.now(); ui.themeTry = null; Store.save(); A.applyTheme(); A.refresh(); const r = el.getBoundingClientRect(); A.burst(r.left + r.width / 2, r.top + 30, [t.v[6], '#fff'], 40); A.toast(`Tema ${t.n} e a ta`); return;
   }
   ui.themeTry = k; const prev = s.theme; s.theme = k; A.applyTheme(); s.theme = prev;
   A.toast(`Probezi ${t.n} · apasă din nou ca s-o cumperi (${t.p})`);
@@ -615,7 +615,7 @@ V.settings = {
     const p = s.pause && s.pause.to >= t ? s.pause : null;
     return `${backBar('Setări')}
       ${Store.mode === 'local' && !window.ASCEND_STANDALONE ? '<div class="banner st">Aici datele se salvează doar în acest browser. Deschide aplicația din Claude ca să se salveze în contul tău.</div>' : Store.mode === 'fail' ? '<div class="banner st">Nu am putut încărca datele din cont. Modificările de acum nu se salvează. Redeschide aplicația.</div>' : ''}
-      <div class="card st"><div class="field" style="margin:0"><span>Numele tău</span><input class="in" data-in="setName" value="${esc(s.name)}" maxlength="24"></div></div>
+      ${A.syncCard ? A.syncCard() : ''}<div class="card st"><div class="field" style="margin:0"><span>Numele tău</span><input class="in" data-in="setName" value="${esc(s.name)}" maxlength="24"></div></div>
       <div class="card st"><b>Temă</b><div class="chips" style="margin-top:10px">${Object.entries(D.THEMES).filter(([k]) => s.owned[k]).map(([k, th]) => `<button class="chip ${s.theme === k ? 'on' : ''}" data-a="setTheme" data-v="${k}"><i style="width:12px;height:12px;border-radius:6px;background:${th.v[6]}"></i>${th.n}</button>`).join('')}</div><button class="chip" data-a="goShop" style="margin-top:10px">Mai multe teme în magazin</button></div>
       <div class="card st"><b>Pauză medicală</b><p class="note" style="margin:4px 0 10px">Dacă ești bolnav, streak-ul și drumul îngheață. Nu pierzi nimic.</p>${p ? `<div class="mini" style="margin-bottom:8px">Pauză activă până la <b style="display:inline;font-size:14px">${esc(A.niceDate(p.to))}</b></div><div class="grid2"><button class="btn ghost" data-a="pauseExt">Prelungește 7 zile</button><button class="btn ghost" data-a="pauseEnd">Mă simt bine</button></div>` : `<div class="grid2"><button class="btn ghost" data-a="pauseStart" data-v="3">3 zile</button><button class="btn ghost" data-a="pauseStart" data-v="7">7 zile</button></div>`}<p class="note" style="margin-top:8px">Freeze-uri automate: ${A.freezesLeft()} din 2 rămase luna asta (se folosesc singure dacă ratezi o zi).</p></div>
       <div class="card st"><b>Aplicație pe calculator</b><p class="note" style="margin:4px 0 10px">Instalată din aplicația Claude pentru desktop, are fereastra ei și îți trimite mesajul de dimineață ca notificare.</p><div id="inst"><button class="btn ghost" disabled>Se verifică…</button></div></div>
@@ -631,7 +631,7 @@ V.settings = {
   }
 };
 ACT.setName = (el) => { S().name = el.value.slice(0, 24); Store.save(); };
-ACT.setTheme = (el) => { S().theme = el.dataset.v; Store.save(); A.applyTheme(); A.refresh(); };
+ACT.setTheme = (el) => { S().theme = el.dataset.v; S().themeT = Date.now(); Store.save(); A.applyTheme(); A.refresh(); };
 ACT.goShop = () => { ui.shopTab = 'teme'; A.open('shop'); };
 ACT.pauseStart = (el) => { const t = today(); S().pause = { from: t, to: addDays(t, +el.dataset.v - 1) }; Store.save(); A.invalidate(); A.refresh(); A.toast('Pauză pornită. Însănătoșire grabnică!'); };
 ACT.pauseExt = () => { const p = S().pause; p.to = addDays(p.to, 7); Store.save(); A.invalidate(); A.refresh(); A.toast('Pauză prelungită cu 7 zile'); };
