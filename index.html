@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#0B0D10">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Ascend</title>
+<meta name="claude:search" content="Ascend este o aplicație de self-improvement în stil joc: îți adaugi taskuri zilnice și săptămânale pe șase categorii, le dovedești cu poze, strângi puncte și cristale și urmărești cum crești în procente. Are un personaj anime pe care îl personalizezi, un drum cu locuri de deblocat, magazin de teme și haine, emoții, coach AI și prieteni. Arată ca o aplicație de telefon întunecată, cu animații fine.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<script>window.ASCEND_STANDALONE=true;</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app">
+  <div id="boot"><div class="bootlogo">ASCEND</div><div class="bootbar"><i></i></div><div class="boottxt">Se încarcă progresul tău…</div></div>
+</div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div id="toast" role="status" aria-live="polite"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="scdefs"></defs></svg>
+<script src="js/scenes.js"></script>
+<script src="js/body.js"></script>
+<script src="js/data.js"></script>
+<script src="js/core.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/views.js"></script>
+<script src="js/trade.js"></script>
+<script src="js/app.js"></script>
+<script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+</body>
+</html>
