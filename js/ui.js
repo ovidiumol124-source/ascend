@@ -201,6 +201,8 @@ A.applyTheme = () => {
   ['--bg', '--card', '--card2', '--line', '--text', '--muted', '--accent', '--ink'].forEach((k, i) => r.setProperty(k, th[i]));
   r.setProperty('--glow', th[6] + '55');
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', th[0]);
+  const light = S.theme === 'alb'; r.colorScheme = light ? 'only light' : 'dark';
+  document.querySelector('meta[name=color-scheme]')?.setAttribute('content', light ? 'only light' : 'dark');
 };
 /* ---------- butonul / gestul Back de pe Android ---------- */
 A.hwBack = () => {
