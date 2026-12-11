@@ -179,8 +179,8 @@ A.C = function compute() {
     const act = cnt + wk > 0, isT = k === t, paused = inPause(k), frz = !!day.freeze;
     const r = planPts ? Math.min(1, dp / planPts) : (act ? 1 : 0);
     dayR[k] = paused ? 'pause' : frz ? 'frz' : r;
-    if (!(paused || frz)) { if (isT) idx *= 1 + 0.012 * Math.max(0, r - 0.4); else idx *= 1 + 0.012 * (r - 0.4); }
-    if (wk) idx *= 1 + 0.006 * wk;
+    if (!(paused || frz)) { if (isT) idx *= 1 + 0.003 * Math.max(0, r - 0.4); else idx *= 1 + 0.003 * (r - 0.4); }
+    if (wk) idx *= 1 + 0.001 * wk;
     hist[k] = idx;
     if (act) actSet.add(k);
     if (paused || frz) continue;

@@ -180,7 +180,7 @@ A.tIndex = () => {
       const pnl = ts.reduce((a, x) => a + (+x.pnl || 0), 0);
       const res = (Math.max(-1, Math.min(1, pnl / t.goal)) + 1) / 2;
       const r = Math.max(0, Math.min(1, 0.6 * disc + 0.4 * res - over));
-      idx *= 1 + 0.012 * (r - 0.4); ptsDay[k] = r * 10;
+      idx *= 1 + 0.003 * (r - 0.4); ptsDay[k] = r * 10;
     }
     hist[k] = idx;
   }
