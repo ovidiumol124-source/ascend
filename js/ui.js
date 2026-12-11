@@ -210,14 +210,22 @@ A.hwBack = () => {
   return false;
 };
 if (window.ASCEND_STANDALONE && window.history && history.pushState) {
-  let leaving = false;
-  const arm = () => { try { history.pushState({ ascend: 1 }, ''); } catch (e) { /* none */ } };
-  try { history.replaceState({ ascend: 0 }, ''); } catch (e) { /* none */ }
-  arm();
+  // fiecare pas din aplicație (ecran deschis, fereastră de jos, alt tab decât Acasă) are o intrare în istoric,
+  // creată chiar în momentul apăsării, ca Android să nu o sară
+  let depth = 0, traversing = false, queued = false;
+  const want = () => (A.sheetOpen() ? 1 : 0) + stack.length + ((stack[0] || cur) && (stack[0] || cur).v !== 'home' && (stack[0] || cur).v !== 'onboard' ? 1 : 0);
+  const sync = () => {
+    if (traversing) { queued = true; return; }
+    const w = want();
+    while (depth < w) { try { history.pushState({ ascend: depth + 1 }, ''); } catch (e) { break; } depth++; }
+    if (depth > w) { traversing = true; const n = depth - w; depth = w; history.go(-n); }
+  };
+  const later = () => setTimeout(sync, 0);
+  for (const name of ['go', 'openSheet', 'closeSheet']) { const f = A[name]; A[name] = function () { const r = f.apply(this, arguments); later(); return r; }; }
   window.addEventListener('popstate', () => {
-    if (leaving) return;
-    if (A.hwBack()) { arm(); return; }
-    leaving = true; history.back();
+    if (traversing) { traversing = false; if (queued) { queued = false; sync(); } return; }
+    depth = Math.max(0, depth - 1);
+    A.hwBack();
   });
 }
 
