@@ -124,18 +124,31 @@ function undo(tk, k) {
 }
 
 /* ---------- proof ---------- */
-A.proof = (tk, el) => {
+A.proof = (tk, el, again) => {
   ui.proofEl = el; ui.proofTask = tk.id;
   A.openSheet(`<h2>Dovada de azi</h2><div class="muted">${esc(tk.name)}</div>
     <div id="pv" class="scene" style="aspect-ratio:4/3;margin:14px 0;background:var(--card2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--muted)"><span style="width:44px;height:44px">${icon('cam')}</span><span style="font-size:13px">Fă o poză sau alege una din galerie</span></div>
-    <div id="pst" class="note" style="min-height:20px;margin-bottom:10px">${tk.ai ? 'AI-ul verifică poza înainte să primești punctele.' : 'Poza se salvează în istoricul taskului.'}</div>
-    <label class="btn" for="pf">${icon('cam')} Fă poza</label><input id="pf" type="file" accept="image/*" capture="environment" hidden data-ch="photo">
+    <div id="pst" class="note" style="min-height:20px;margin-bottom:10px">${again ? '<span style="color:#FF8A3D;font-weight:600">Telefonul a închis aplicația cât era deschisă camera.</span> Dacă ai făcut deja poza, alege-o din galerie.' : tk.ai ? 'AI-ul verifică poza înainte să primești punctele.' : 'Poza se salvează în istoricul taskului.'}</div>
+    <div class="row" style="gap:8px"><label class="btn sp" for="pf" data-a="proofArm">${icon('cam')} Fă poza</label><label class="btn ghost sp" for="pg" data-a="proofArm">Din galerie</label></div>
+    <input id="pf" type="file" accept="image/*" capture="environment" hidden data-ch="photo"><input id="pg" type="file" accept="image/*" hidden data-ch="photo">
     <button class="btn ghost" data-a="noPhoto" style="margin-top:8px">Bifează fără poză (fără verificare)</button>`);
 };
-ACT.noPhoto = () => { const tk = find(ui.proofTask); A.closeSheet(); if (tk) setTimeout(() => complete(tk, null, ui.proofEl), 250); };
+// dacă Android închide aplicația cât e deschisă camera, la redeschidere revenim direct la poza taskului
+const PEND = 'ascend-proof';
+ACT.proofArm = () => { try { localStorage.setItem(PEND, JSON.stringify({ id: ui.proofTask, t: Date.now() })); } catch (e) { /* none */ } };
+A.proofDone = () => { try { localStorage.removeItem(PEND); } catch (e) { /* none */ } };
+A.proofResume = () => {
+  let p = null; try { p = JSON.parse(localStorage.getItem(PEND) || 'null'); } catch (e) { /* none */ }
+  A.proofDone(); if (!p || Date.now() - p.t > 15 * 60 * 1000) return;
+  const tk = find(p.id); if (!tk || tk.arch) return;
+  const t = today(); if (tk.freq === 'sapt' ? A.weekDone(tk.id, t) : A.taskDone(tk.id, t)) return;
+  setTimeout(() => A.proof(tk, null, true), 500);
+};
+ACT.noPhoto = () => { A.proofDone(); const tk = find(ui.proofTask); A.closeSheet(); if (tk) setTimeout(() => complete(tk, null, ui.proofEl), 250); };
 async function loadImg(file) { const url = URL.createObjectURL(file); const img = new Image(); img.src = url; await img.decode(); return img; }
 function fit(img, max) { const sc = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)); const cv = document.createElement('canvas'); cv.width = Math.round(img.naturalWidth * sc); cv.height = Math.round(img.naturalHeight * sc); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); return cv; }
 ACT.photo = async (inp) => {
+  A.proofDone();
   const f = inp.files && inp.files[0]; if (!f) return;
   const tk = find(ui.proofTask); if (!tk) return;
   const pv = document.getElementById('pv'), st = document.getElementById('pst');

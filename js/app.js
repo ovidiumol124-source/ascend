@@ -46,6 +46,7 @@ async function start() {
     const S = A.S();
     A.go(S.start ? 'home' : 'onboard', {}, { reset: true });
     A.checkMeet();
+    if (A.proofResume) A.proofResume();
     Store.pushProfile();
     tick(); setInterval(tick, 30000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
