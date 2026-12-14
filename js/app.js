@@ -30,7 +30,7 @@ function tick() {
   const d = Store.desktop; if (!d || !d.notification || !S.start) return;
   const now = new Date(), hm = A.pad(now.getHours()) + ':' + A.pad(now.getMinutes());
   const send = (key, body) => { if (S.notif[key]) return; S.notif[key] = 1; const ks = Object.keys(S.notif); if (ks.length > 60) delete S.notif[ks[0]]; Store.save(); d.notification.show({ body: body.slice(0, 300) }).catch(() => {}); };
-  if (hm >= '08:30' && now.getHours() < 22) { const q = D.QUOTES[(A.ddiff('2026-01-01', t) % D.QUOTES.length + D.QUOTES.length) % D.QUOTES.length]; send('q' + t, `„${q[0]}” — ${q[1]}`); }
+  if (hm >= '08:30' && now.getHours() < 22) { const q = D.QUOTES[(A.ddiff('2026-01-01', t) % D.QUOTES.length + D.QUOTES.length) % D.QUOTES.length]; send('q' + t, `“${q[0]}” — ${q[1]}`); }
   for (const tk of S.tasks) if (!tk.arch && tk.rem && hm >= tk.rem && hm < '23:59') { const done = tk.freq === 'sapt' ? A.weekDone(tk.id, t) : A.taskDone(tk.id, t); if (!done) send('r' + tk.id + t, `Mementou: ${tk.name}`); }
 }
 

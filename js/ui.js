@@ -55,7 +55,8 @@ A.mount = () => {
 function onClick(e) {
   const el = e.target.closest('[data-a]'); if (!el || !app.contains(el)) return;
   const f = ACT[el.dataset.a]; if (!f) return;
-  e.preventDefault(); f(el, e);
+  if (el.tagName !== 'LABEL') e.preventDefault();
+  f(el, e);
 }
 function onChange(e) { const el = e.target.closest('[data-ch]'); if (el && ACT[el.dataset.ch]) ACT[el.dataset.ch](el, e); }
 function onInput(e) { const el = e.target.closest('[data-in]'); if (el && ACT[el.dataset.in]) ACT[el.dataset.in](el, e); }

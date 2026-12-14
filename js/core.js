@@ -149,6 +149,8 @@ let cache = null;
 A.invalidate = () => { cache = null; };
 const inPause = (k) => S.pause && k >= S.pause.from && k <= S.pause.to;
 const alive = (t, k) => (t.created || S.start) <= k && (!t.arch || t.arch > k);
+const onDay = (t, k) => !Array.isArray(t.days) || !t.days.length || t.days.includes((parse(k).getDay() + 6) % 7);
+A.onDay = onDay;
 const rankOf = (r) => {
   let i = 0; while (i < 7 && r >= D.RANKT[i + 1]) i++;
   const lo = D.RANKT[i], hi = D.RANKT[i + 1], f = (r - lo) / (hi - lo);
@@ -162,35 +164,42 @@ A.C = function compute() {
   if (cache) return cache;
   const t = today(), start = S.start || t;
   let idx = 100, lvl = 0, climb = 0, miss = 0, jdays = 0, active = 0;
-  const hist = {}, dayPts = {}, dayR = {}, catPts = {}, actSet = new Set();
+  const hist = {}, dayPts = {}, dayR = {}, catPts = {}, actSet = new Set(), restSet = new Set(), dayCat = {}, dayFocus = {};
+  let runS = 0;
   const from90 = addDays(t, -89);
   for (let k = start; k <= t; k = addDays(k, 1)) {
     const day = S.days[k] || {}, done = day.done || {};
-    const plan = S.tasks.filter((x) => x.freq === 'zi' && alive(x, k));
+    const plan = S.tasks.filter((x) => x.freq === 'zi' && alive(x, k) && onDay(x, k));
     const planPts = plan.reduce((a, x) => a + PTS.zi[x.diff], 0);
-    let dp = 0, cnt = 0, wk = 0, all = 0;
+    let dp = 0, cnt = 0, wk = 0, all = 0; const catDay = {};
     for (const id in done) {
       const tk = S.tasks.find((x) => x.id === id); if (!tk) continue;
       const p = PTS[tk.freq][tk.diff]; all += p;
       if (tk.freq === 'zi') { dp += p; cnt++; } else wk++;
       if (k >= from90) catPts[tk.cat] = (catPts[tk.cat] || 0) + p;
+      catDay[tk.cat] = (catDay[tk.cat] || 0) + p;
     }
+    dayCat[k] = catDay;
     dayPts[k] = all;
     const act = cnt + wk > 0, isT = k === t, paused = inPause(k), frz = !!day.freeze;
     const r = planPts ? Math.min(1, dp / planPts) : (act ? 1 : 0);
-    dayR[k] = paused ? 'pause' : frz ? 'frz' : r;
-    if (!(paused || frz)) { if (isT) idx *= 1 + 0.003 * Math.max(0, r - 0.4); else idx *= 1 + 0.003 * (r - 0.4); }
+    const rest = !planPts && !act;
+    if (rest) restSet.add(k);
+    dayR[k] = paused ? 'pause' : frz ? 'frz' : rest ? 'rest' : r;
+    if (!(paused || frz || rest)) { if (isT) idx *= 1 + 0.003 * Math.max(0, r - 0.4); else idx *= 1 + 0.003 * (r - 0.4); }
     if (wk) idx *= 1 + 0.001 * wk;
     hist[k] = idx;
     if (act) actSet.add(k);
-    if (paused || frz) continue;
+    if (paused || frz || rest) { dayFocus[k] = null; continue; }
     if (act) { miss = 0; active++; if (lvl > 0) { climb++; if (climb >= 3) { lvl--; climb = 0; } } else jdays++; }
     else if (!isT) { miss++; climb = 0; const nl = miss >= 7 ? 3 : miss >= 4 ? 2 : miss >= 2 ? 1 : 0; if (nl > lvl) lvl = nl; }
+    if (act) runS++; else if (!isT) runS = 0;
+    dayFocus[k] = isT && !act ? null : Math.round(100 * (0.6 * r + 0.25 * Math.min(runS, 14) / 14 + 0.15 * (1 - lvl / 3)));
   }
   let streak = 0, k = actSet.has(t) ? t : addDays(t, -1);
-  while (k >= start && (actSet.has(k) || (S.days[k] && S.days[k].freeze) || inPause(k))) { if (actSet.has(k)) streak++; k = addDays(k, -1); }
+  while (k >= start && (actSet.has(k) || restSet.has(k) || (S.days[k] && S.days[k].freeze) || inPause(k))) { if (actSet.has(k)) streak++; k = addDays(k, -1); }
   let best = 0, run = 0;
-  for (let d = start; d <= t; d = addDays(d, 1)) { if (actSet.has(d)) { run++; best = Math.max(best, run); } else if (!(S.days[d] && S.days[d].freeze) && !inPause(d) && d !== t) run = 0; }
+  for (let d = start; d <= t; d = addDays(d, 1)) { if (actSet.has(d)) { run++; best = Math.max(best, run); } else if (!restSet.has(d) && !(S.days[d] && S.days[d].freeze) && !inPause(d) && d !== t) run = 0; }
   const cats = D.CATS.map((c) => Object.assign({ k: c.k, n: c.n, c: c.c, pts: catPts[c.k] || 0 }, rankOf(Math.round(1000 * (1 - Math.exp(-(catPts[c.k] || 0) / 350))))));
   const overall = rankOf(Math.round(cats.reduce((a, x) => a + x.r, 0) / 6));
   const pct = idx - 100;
@@ -211,7 +220,7 @@ A.C = function compute() {
   let worked = 0; for (const a of actSet) if (a >= y0) worked++;
   const yearPct = Math.floor(100 * (ddiff(y0, t) + 1) / dy), workPct = Math.round(100 * worked / dy);
   const tdone = Object.keys((S.days[t] || {}).done || {}).length;
-  cache = { t, start, idx, pct, hist, dayPts, dayR, cats, overall, streak, best, lvl, climb, miss, jdays, active, stage, loc, toNext, focus, top, weekPts, cmp, yearPct, workPct, tdone, comp7 };
+  cache = { dayCat, dayFocus, t, start, idx, pct, hist, dayPts, dayR, cats, overall, streak, best, lvl, climb, miss, jdays, active, stage, loc, toNext, focus, top, weekPts, cmp, yearPct, workPct, tdone, comp7 };
   return cache;
 };
 A.chProgress = (ch) => { let n = 0; for (let d = ch.from; d <= today() && d <= ch.to; d = addDays(d, 1)) { const dn = (S.days[d] || {}).done || {}; if (Object.keys(dn).some((id) => { const tk = S.tasks.find((x) => x.id === id); return tk && tk.cat === ch.cat; })) n++; } return n; };
