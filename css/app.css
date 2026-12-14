@@ -242,3 +242,13 @@ textarea.in{height:auto;min-height:70px;padding:12px 14px;resize:none;line-heigh
 @keyframes jellyWob{0%{transform:scale(1)}25%{transform:scale(1.07,.9)}45%{transform:scale(.95,1.06)}65%{transform:scale(1.025,.975)}85%{transform:scale(.99,1.01)}100%{transform:scale(1)}}
 @keyframes jellyOut{0%{transform:none;opacity:1}30%{transform:scale(1.04,.94)}100%{transform:translateY(90px) scale(.94,1.08);opacity:0}}
 @media (prefers-reduced-motion:reduce){.dock.in,.dock.wob .btn:first-child,.dock.out{animation-duration:.01s}}
+
+.days7{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.days7 .chip{justify-content:center;padding:0;height:42px}
+.qcard{display:flex;min-height:190px;border-radius:22px;overflow:hidden;background:#050505;color:#fff;box-shadow:0 14px 34px -14px rgba(0,0,0,.7);animation:qin .8s var(--ease) both}
+.qtxt{flex:1.6;padding:22px 16px 18px 20px;display:flex;flex-direction:column;justify-content:center}
+.qbig{font-family:Oswald,"Bebas Neue","Arial Narrow",Impact,sans-serif;font-weight:600;font-size:27px;line-height:1.08;letter-spacing:.005em;text-wrap:balance}
+.qwho{margin-top:12px;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:#8E8E8E}
+.qart{flex:1;background:radial-gradient(circle at 50% 35%,#4a4a4a,#151515 70%);padding:14px 8px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 0 10px rgba(255,255,255,.15))}
+.qart svg{animation:floaty 4s ease-in-out infinite}
+@keyframes qin{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
