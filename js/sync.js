@@ -103,9 +103,9 @@ function mergeState(inc, fromName) {
   // magazin, aspect, companion
   s.owned = Object.assign({}, inc.owned || {}, s.owned || {});
   const newer = (inc.lookT || 0) > (s.lookT || 0);
-  if (newer && inc.look) { s.look = inc.look; s.lookT = inc.lookT; }
+  if (newer && inc.look) { s.look = A.cleanLook(inc.look, A.DEF().look); s.lookT = inc.lookT; }
   if ((inc.themeT || 0) > (s.themeT || 0) && inc.theme && s.owned[inc.theme]) { s.theme = inc.theme; s.themeT = inc.themeT; }
-  if (inc.comp) { s.comp.owned = s.comp.owned || !!inc.comp.owned; s.comp.met = s.comp.met || !!inc.comp.met; if ((inc.compT || 0) > (s.compT || 0) && inc.comp.look) { s.comp.look = inc.comp.look; s.compT = inc.compT; } }
+  if (inc.comp) { s.comp.owned = s.comp.owned || !!inc.comp.owned; s.comp.met = s.comp.met || !!inc.comp.met; if ((inc.compT || 0) > (s.compT || 0) && inc.comp.look) { s.comp.look = A.cleanLook(inc.comp.look, A.DEF().comp.look); s.compT = inc.compT; } }
   // restul
   if (inc.start && (!s.start || inc.start < s.start)) s.start = inc.start;
   if (!s.name && inc.name) s.name = inc.name;

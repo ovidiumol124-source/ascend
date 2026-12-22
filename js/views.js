@@ -434,7 +434,7 @@ V.me = {
   dock() {
     const s = S(), lk = lookOf(); if (JSON.stringify(lk) === JSON.stringify(s.look)) return '';
     const cost = unpaid(lk).reduce((a, k) => a + priceOf(k), 0);
-    return `<div class="row" style="gap:8px">${cost ? `<button class="btn ghost" data-a="lkReset" aria-label="Renunță la probă" style="width:52px;flex:none;padding:0">${icon('x')}</button>` : ''}<button class="btn sp" data-a="lkSave" ${cost > s.cry ? 'disabled' : ''} style="${cost ? 'background:#7DD3FC' : ''}">${cost ? (cost > s.cry ? `Îți lipsesc ${cost - s.cry} cristale` : `Cumpără și poartă · ${cost} cristale`) : 'Salvează ținuta'}</button></div>`;
+    return `<div class="row" style="gap:8px"><button class="btn ghost" data-a="lkReset" aria-label="Renunță la probă" style="width:52px;flex:none;padding:0">${icon('x')}</button><button class="btn sp" data-a="lkSave" ${cost > s.cry ? 'disabled' : ''} style="${cost ? 'background:#7DD3FC' : ''}">${cost ? (cost > s.cry ? `Îți lipsesc ${cost - s.cry} cristale` : `Cumpără și poartă · ${cost} cristale`) : 'Salvează ținuta'}</button></div>`;
   },
   html() {
     const s = S(), c = A.C(), lk = lookOf(), tab = ui.meTab;
@@ -443,13 +443,14 @@ V.me = {
     const words = (label, key, list) => `<div class="field"><span>${label}</span><div class="chips">${list.map(([k, n, p]) => `<button class="chip ${lk[key] === k ? 'on' : ''}" data-a="lk" data-k="${key}" data-v="${k}">${n}${p && !s.owned[k] ? ` <span class="pr">${p}</span>` : ''}</button>`).join('')}</div></div>`;
     const sw = (label, key, list) => `<div class="field"><span>${label}</span><div class="chips">${list.map((col) => `<button class="sw ${lk[key] === col ? 'on' : ''}" data-a="lk" data-k="${key}" data-v="${col}" style="background:${col}" aria-label="${label} ${col}"></button>`).join('')}</div></div>`;
     let ctrl = '';
-    if (corp) ctrl = words('Constituție', 'build', [['slab', 'Slab'], ['atletic', 'Atletic'], ['musculos', 'Musculos']]) + words('Înălțime', 'height', [['scund', 'Scund'], ['mediu', 'Mediu'], ['inalt', 'Înalt']]) + sw('Piele', 'skin', ['#F6E7DA', '#EBC9A8', '#C98E64', '#8D5A3B']) + sw('Păr', 'hair', ['#1E2230', '#F2E6B8', '#C8343A', '#3A6FD8', '#ECEEF1', '#6E5134']) + sw('Ochi', 'eye', ['#2F86E0', '#D9463B', '#3FB37F', '#9B5DE5', '#E0A030']) + sw('Accent (șuvița)', 'accent', ['#C6F432', '#7DD3FC', '#F472B6', '#F5C542', '#FF8A3D']);
-    else if (tab === 'haine') ctrl = words('Sus', 'top', D.TOPS) + words('Jos', 'bottom', D.BOTTOMS) + words('Șosete', 'socks', D.SOCKS) + words('Încălțări', 'shoes', D.SHOES) + sw('Culoare sus', 'topColor', ['#ECEEF1', '#1B1E26', '#C8343A', '#2F5D4A', '#B08A5A', '#7A2E35', '#2F86E0']) + sw('Culoare jos', 'bottomColor', ['#1B1E26', '#3B5B8C', '#3A4152', '#4A5240', '#ECE4D2', '#7A2E35']) + sw('Culoare încălțări', 'shoeColor', ['#C6F432', '#F472B6', '#7DD3FC', '#F5C542', '#ECEEF1']);
-    else ctrl = D.ACC.map(([g, list]) => `<div class="field"><span>${g}</span><div class="chips">${list.map(([k, n, p]) => `<button class="chip ${(lk.acc || []).includes(k) ? 'on' : ''}" data-a="lkAcc" data-v="${k}">${n}${!s.owned[k] ? ` <span class="pr">${p}</span>` : ''}</button>`).join('')}</div></div>`).join('') + sw('Culoare accesorii', 'accColor', ['#3A4152', '#C8343A', '#2F86E0', '#C6F432', '#ECEEF1', '#9B5DE5']);
+    const P = D.PAL;
+    if (corp) ctrl = words('Constituție', 'build', D.BUILDS) + words('Înălțime', 'height', D.HEIGHTS) + sw('Piele', 'skin', P.skin) + sw('Păr', 'hair', P.hair) + sw('Ochi', 'eye', P.eye) + sw('Accent (șuvița)', 'accent', P.accent) + words('Expresie', 'expr', D.EXPR) + words('Semne pe față', 'marks', D.MARKS);
+    else if (tab === 'haine') ctrl = words('Sus', 'top', D.TOPS) + words('Jos', 'bottom', D.BOTTOMS) + words('Șosete', 'socks', D.SOCKS) + words('Încălțări', 'shoes', D.SHOES) + sw('Culoare sus', 'topColor', P.topColor) + sw('Culoare jos', 'bottomColor', P.bottomColor) + sw('Culoare încălțări', 'shoeColor', P.shoeColor) + (lk.socks !== 'nimic' ? sw('Culoare șosete', 'sockColor', P.sockColor) : '');
+    else ctrl = D.ACC.map(([g, list]) => `<div class="field"><span>${g}</span><div class="chips">${list.map(([k, n, p]) => `<button class="chip ${(lk.acc || []).includes(k) ? 'on' : ''}" data-a="lkAcc" data-v="${k}">${n}${!s.owned[k] ? ` <span class="pr">${p}</span>` : ''}</button>`).join('')}</div></div>`).join('') + sw('Culoare accesorii', 'accColor', P.accColor) + '<p class="note" style="margin-top:4px">Din pălării și ochelari porți câte una: alegerea nouă o înlocuiește pe cea veche.</p>';
     const up = unpaid(lk), cost = up.reduce((a, k) => a + priceOf(k), 0);
     const changed = JSON.stringify(lk) !== JSON.stringify(s.look);
     return `<div class="top st"><div class="t"><small>${c.overall.name} · ${A.fmtPct(c.pct)}</small><b>${esc(s.name || 'Personajul tău')}</b></div><div class="row" style="gap:8px">${gemPill(s.cry)}<button class="ib" data-a="open" data-v="shop" aria-label="Magazin">${icon('shop')}</button></div></div>
-      <div class="card st" style="height:340px;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:0"><div style="position:absolute;width:260px;height:260px;border-radius:50%;background:var(--accent);opacity:.08;top:40px"></div>${A.body(view, { size: 0.8 })}<span class="badge" style="color:${corp ? 'var(--muted)' : cost ? '#7DD3FC' : 'var(--accent)'}">${corp ? 'Forma corpului' : cost ? 'Probezi gratis' : 'Ținuta ta'}</span></div>
+      <div class="card st" style="height:340px;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:0"><div style="position:absolute;width:260px;height:260px;border-radius:50%;background:var(--accent);opacity:.08;top:40px"></div>${A.body(view, { size: 0.8 })}<span class="badge" style="color:${corp ? 'var(--muted)' : cost ? '#7DD3FC' : 'var(--accent)'}">${corp ? 'Forma corpului' : cost ? 'Probezi gratis' : 'Ținuta ta'}</span><button class="ib" data-a="lkRand" aria-label="Încearcă o combinație la întâmplare" style="position:absolute;right:10px;top:10px">${icon('dice')}</button></div>
       ${seg('me', [['corp', 'Corp'], ['haine', 'Haine'], ['acc', 'Accesorii']], tab, 'meTab')}
       <div class="st">${ctrl}</div>
       ${changed ? '<div style="height:84px"></div>' : ''}`;
@@ -457,8 +458,23 @@ V.me = {
 };
 ACT.meTab = (el) => { ui.meTab = el.dataset.v; A.refresh(); };
 ACT.lk = (el) => { lookOf()[el.dataset.k] = el.dataset.v; A.refresh(); };
-ACT.lkAcc = (el) => { const lk = lookOf(); lk.acc = lk.acc || []; const k = el.dataset.v; lk.acc = lk.acc.includes(k) ? lk.acc.filter((x) => x !== k) : lk.acc.concat(k); A.refresh(); };
+ACT.lkAcc = (el) => { const lk = lookOf(); lk.acc = A.toggleAcc(lk.acc, el.dataset.v); A.refresh(); };
 ACT.lkReset = () => { ui.tryLook = null; A.refresh(); };
+// „Aleator”: amestecă doar tab-ul deschis și doar lucruri gratuite sau deja cumpărate, ca să nu coste nimic
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+A.randomLook = (lk, tab, owned) => {
+  const P = D.PAL, free = (L) => L.filter((x) => !x[2] || owned[x[0]]).map((x) => x[0]);
+  const out = JSON.parse(JSON.stringify(lk));
+  if (tab === 'corp') Object.assign(out, { hair: pick(P.hair), eye: pick(P.eye), accent: pick(P.accent), expr: pick(D.EXPR)[0], marks: pick(D.MARKS)[0] });
+  else if (tab === 'haine') Object.assign(out, { top: pick(free(D.TOPS).filter((k) => k !== 'nimic')), bottom: pick(free(D.BOTTOMS).filter((k) => k !== 'nimic')), socks: pick(free(D.SOCKS)), shoes: pick(free(D.SHOES)), topColor: pick(P.topColor), bottomColor: pick(P.bottomColor), shoeColor: pick(P.shoeColor), sockColor: pick(P.sockColor) });
+  else {
+    const mine = D.ACC.flatMap((g) => free(g[1])); let acc = [];
+    for (let i = 0, n = Math.min(3, mine.length); i < n; i++) { const k = pick(mine); if (!acc.includes(k)) acc = A.toggleAcc(acc, k); }
+    Object.assign(out, { acc, accColor: pick(P.accColor) });
+  }
+  return A.cleanLook(out);
+};
+ACT.lkRand = () => { const lk = lookOf(); ui.tryLook = A.randomLook(lk, ui.meTab, S().owned); A.vib(8); A.refresh(); };
 ACT.lkSave = (el) => {
   const s = S(), lk = lookOf(), up = unpaid(lk), cost = up.reduce((a, k) => a + priceOf(k), 0);
   if (cost > s.cry) return;
@@ -481,7 +497,8 @@ V.shop = {
       const words = (label, key, list) => `<div class="field"><span>${label}</span><div class="chips">${list.map(([k, n]) => `<button class="chip ${cl[key] === k ? 'on' : ''}" data-a="cl" data-k="${key}" data-v="${k}">${n}</button>`).join('')}</div></div>`;
       const sw = (label, key, list) => `<div class="field"><span>${label}</span><div class="chips">${list.map((col) => `<button class="sw ${cl[key] === col ? 'on' : ''}" data-a="cl" data-k="${key}" data-v="${col}" style="background:${col}" aria-label="${label}"></button>`).join('')}</div></div>`;
       let ctrl = '';
-      if (ct === 'aspect') ctrl = sw('Păr', 'hair', ['#3A2A24', '#1E2230', '#F2E6B8', '#C8343A', '#E8A0C8', '#ECEEF1']) + sw('Ochi', 'eye', ['#3FB37F', '#2F86E0', '#9B5DE5', '#D9463B', '#E0A030']) + sw('Piele', 'skin', ['#F6E7DA', '#EBC9A8', '#C98E64', '#8D5A3B']);
+      const uni = (first, more) => [...new Set(first.concat(more))];
+      if (ct === 'aspect') ctrl = sw('Păr', 'hair', uni(['#3A2A24', '#1E2230', '#F2E6B8', '#C8343A', '#E8A0C8', '#ECEEF1'], D.PAL.hair)) + sw('Ochi', 'eye', uni(['#3FB37F', '#2F86E0', '#9B5DE5', '#D9463B', '#E0A030'], D.PAL.eye)) + sw('Piele', 'skin', D.PAL.skin) + words('Expresie', 'expr', D.EXPR) + words('Semne pe față', 'marks', D.MARKS);
       else if (ct === 'haine') ctrl = words('Sus', 'top', [['pulover', 'Pulover'], ['tricou', 'Tricou'], ['hanorac', 'Hanorac'], ['camasa', 'Cămașă'], ['geaca', 'Geacă'], ['trench', 'Trench'], ['kimono', 'Kimono'], ['rochie', 'Rochie']]) + words('Jos', 'bottom', [['fusta', 'Fustă'], ['lungi', 'Pantaloni'], ['blugi', 'Blugi'], ['jogger', 'Jogger'], ['cargo', 'Cargo']]) + words('Șosete', 'socks', [['lungi', 'Lungi'], ['scurte', 'Scurte'], ['nimic', 'Fără']]) + words('Încălțări', 'shoes', [['bocanci', 'Bocanci'], ['adidasi', 'Adidași'], ['hightop', 'Teniși înalți'], ['sandale', 'Sandale']]) + sw('Culoare sus', 'topColor', ['#ECE4D2', '#ECEEF1', '#1B1E26', '#7A2E35', '#2F5D4A', '#E8A0C8']) + sw('Culoare jos', 'bottomColor', ['#3A4152', '#1B1E26', '#3B5B8C', '#7A2E35', '#ECE4D2']);
       else ctrl = `<div class="field"><span>Accesorii</span><div class="chips">${[['casti', 'Căști'], ['ochelari', 'Ochelari'], ['soare', 'Ochelari de soare'], ['fes', 'Fes'], ['sapca', 'Șapcă'], ['bandana', 'Bandană'], ['lant', 'Lanț'], ['choker', 'Choker'], ['esarfa', 'Eșarfă'], ['geanta', 'Geantă'], ['bratari', 'Brățări'], ['scantei', 'Scântei']].map(([k, n]) => `<button class="chip ${(cl.acc || []).includes(k) ? 'on' : ''}" data-a="clAcc" data-v="${k}">${n}</button>`).join('')}</div></div>` + sw('Culoare accesorii', 'accColor', ['#F472B6', '#3A4152', '#C8343A', '#2F86E0', '#ECEEF1']);
       const own = s.comp.owned, P = D.COMPANION_PRICE;
@@ -500,7 +517,7 @@ V.shop = {
 ACT.shTab = (el) => { ui.shopTab = el.dataset.v; A.refresh(); };
 ACT.clTab = (el) => { ui.compTab = el.dataset.v; A.refresh(); };
 ACT.cl = (el) => { compLook()[el.dataset.k] = el.dataset.v; A.refresh(); };
-ACT.clAcc = (el) => { const cl = compLook(); cl.acc = cl.acc || []; const k = el.dataset.v; cl.acc = cl.acc.includes(k) ? cl.acc.filter((x) => x !== k) : cl.acc.concat(k); A.refresh(); };
+ACT.clAcc = (el) => { const cl = compLook(); cl.acc = A.toggleAcc(cl.acc, el.dataset.v); A.refresh(); };
 ACT.clSave = () => { S().compT = Date.now(); S().comp.look = JSON.parse(JSON.stringify(compLook())); ui.tryComp = null; Store.save(); A.toast('Salvat'); A.refresh(); };
 ACT.compBuy = (el) => {
   const s = S(); if (s.cry < D.COMPANION_PRICE) return;

@@ -70,6 +70,25 @@ const ACC = [
   ['Spate și efecte', [['pelerina', 'Pelerină', 350], ['aripi', 'Aripi', 600], ['aura', 'Aură', 400], ['foc', 'Aură de foc', 500], ['scantei', 'Scântei', 250]]],
   ['Companion mic', [['vulpe', 'Vulpe', 700], ['pisica', 'Pisică neagră', 650]]]
 ];
+/* Personaj: tot ce se poate alege. Ca să adaugi o variantă, pui o linie aici (și desenul în body.js dacă e o formă nouă).
+   Culorile noi de piele și ochi primesc umbra și reflexia calculate automat. */
+const BUILDS = [['slab', 'Slab'], ['atletic', 'Atletic'], ['musculos', 'Musculos']];
+const HEIGHTS = [['scund', 'Scund'], ['mediu', 'Mediu'], ['inalt', 'Înalt']];
+const EXPR = [['calm', 'Calm'], ['zambet', 'Zâmbet'], ['fericit', 'Fericit'], ['serios', 'Serios'], ['hotarat', 'Hotărât']];
+const MARKS = [['bujori', 'Bujori'], ['nimic', 'Fără'], ['pistrui', 'Pistrui'], ['alunita', 'Aluniță'], ['cicatrice', 'Cicatrice']];
+const PAL = {
+  skin: ['#F6E7DA', '#EBC9A8', '#C98E64', '#8D5A3B', '#F9EDE4', '#DDB48E', '#A8714B', '#5E3A26'],
+  hair: ['#1E2230', '#F2E6B8', '#C8343A', '#3A6FD8', '#ECEEF1', '#6E5134', '#C9D1DC', '#E8A0C8', '#2F5D4A', '#9B5DE5', '#FF8A3D', '#3A2A24'],
+  eye: ['#2F86E0', '#D9463B', '#3FB37F', '#9B5DE5', '#E0A030', '#6E5134', '#8A8F98', '#E8A0C8'],
+  accent: ['#C6F432', '#7DD3FC', '#F472B6', '#F5C542', '#FF8A3D', '#C084FC', '#FF5C8A', '#ECEEF1'],
+  topColor: ['#ECEEF1', '#1B1E26', '#C8343A', '#2F5D4A', '#B08A5A', '#7A2E35', '#2F86E0', '#4A5240', '#F5C542', '#9B5DE5', '#E8A0C8', '#3A4152'],
+  bottomColor: ['#1B1E26', '#3B5B8C', '#3A4152', '#4A5240', '#ECE4D2', '#7A2E35', '#6E5134', '#ECEEF1'],
+  shoeColor: ['#C6F432', '#F472B6', '#7DD3FC', '#F5C542', '#ECEEF1', '#1B1E26', '#C8343A'],
+  sockColor: ['#ECEEF1', '#1B1E26', '#C8343A', '#3A4152', '#F5C542', '#C6F432'],
+  accColor: ['#3A4152', '#C8343A', '#2F86E0', '#C6F432', '#ECEEF1', '#9B5DE5', '#F5C542', '#FF8A3D']
+};
+/* accesorii care se suprapun urât: din fiecare grup se poartă unul singur */
+const ACC_EXCL = [['sapca', 'fes', 'bucket', 'casti', 'bandana', 'coarne'], ['soare', 'ochelari', 'petic']];
 const RANKS = ['Fier', 'Bronz', 'Argint', 'Aur', 'Platină', 'Diamant', 'Maestru', 'Legendă'];
 const RANKC = ['#8A8F98', '#C98E64', '#C9CED5', '#F5C542', '#9BE7E0', '#7DD3FC', '#C084FC', '#FF5C8A'];
 const RANKT = [0, 120, 250, 380, 520, 660, 800, 920, 1001];
@@ -85,5 +104,5 @@ const EMO = [
       { name: 'Neutru', color: '#C9CED5', brow: 'M-20 -8h11M9 -8h11', eo: 1, eyeRy: 7, arc: '', mouth: 'M-3 24h6', mfill: 'none' }
     ];
 const FACE = "<g class=\"face\" transform=\"translate(60 72) scale(1.08)\">\n        <path d=\"M-36 10L-44 -10L-36 -18L-43 -38L-25 -34L-21 -54L-7 -41L4 -60L13 -41L29 -53L28 -34L45 -37L36 -18L44 -4L33 4Z\" fill=\"#1E2230\" stroke=\"#0E1016\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/>\n        <path d=\"M-30 -14C-30 -34 30 -34 30 -14L30 8C30 20 14 34 0 40C-14 34 -30 20 -30 8Z\" fill=\"#F6E7DA\"/>\n        <path d=\"M30 -14L30 8C30 20 14 34 0 40C11 30 20 14 22 -6Z\" fill=\"#EACFBE\"/>\n        <path d=\"M-30 -14C-30 -34 30 -34 30 -14L30 8C30 20 14 34 0 40C-14 34 -30 20 -30 8Z\" fill=\"none\" stroke=\"#14151A\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/>\n        <path d=\"M-24 17l3-4M-20 17l3-4M18 17l3-4M22 17l3-4\" stroke=\"{{cheek}}\" stroke-width=\"1.5\" stroke-linecap=\"round\"/>\n        <path d=\"M-18 -18v6M-12 -18v6M-6 -18v6M6 -18v6\" stroke=\"#5B9DFF\" stroke-width=\"1.3\" opacity=\"{{gloom}}\"/>\n        <path d=\"M-33 -8L-27 -34L-13 -26L-9 -44L2 -27L12 -42L16 -25L29 -35L33 -8L25 -17L19 -6L11 -19L3 -5L-5 -19L-13 -6L-20 -18Z\" fill=\"#1E2230\" stroke=\"#0E1016\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/>\n        <path d=\"M2 -27L12 -42L16 -25L11 -19Z\" fill=\"#C6F432\"/>\n        <path d=\"{{brow}}\" stroke=\"#14151A\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/>\n        <g opacity=\"{{eo}}\">\n          <ellipse cx=\"-13\" cy=\"5\" rx=\"5.5\" ry=\"{{eyeRy}}\" fill=\"#2F86E0\"/><ellipse cx=\"13\" cy=\"5\" rx=\"5.5\" ry=\"{{eyeRy}}\" fill=\"#2F86E0\"/>\n          <ellipse cx=\"-13\" cy=\"6\" rx=\"2.6\" ry=\"{{pupilRy}}\" fill=\"#0E1420\"/><ellipse cx=\"13\" cy=\"6\" rx=\"2.6\" ry=\"{{pupilRy}}\" fill=\"#0E1420\"/>\n          <circle cx=\"-15\" cy=\"2\" r=\"2.2\" fill=\"#fff\"/><circle cx=\"11\" cy=\"2\" r=\"2.2\" fill=\"#fff\"/><circle cx=\"-11\" cy=\"9\" r=\"1\" fill=\"#fff\"/><circle cx=\"15\" cy=\"9\" r=\"1\" fill=\"#fff\"/>\n          <path d=\"{{lash}}\" stroke=\"#14151A\" stroke-width=\"2.6\" fill=\"none\" stroke-linecap=\"round\"/>\n        <\/g>\n        <path d=\"{{arc}}\" stroke=\"#14151A\" stroke-width=\"2.4\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n        <path d=\"{{mouth}}\" stroke=\"#14151A\" stroke-width=\"1.8\" fill=\"{{mfill}}\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n        <path d=\"M-19 12q3 7 0 10q-3-3 0-10z\" fill=\"#7DD3FC\" opacity=\"{{tear}}\"/>\n        <path d=\"M33 -6q5 8 0 12q-5-4 0-12z\" fill=\"#7DD3FC\" stroke=\"#14151A\" stroke-width=\"1\" opacity=\"{{sweat}}\"/>\n        <path d=\"M24 -48q3 3 0 6M30 -42q-3 3-6 0M30 -48q-3 3 0 6M24 -42q3-3 6 0\" stroke=\"#FF4D4D\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\" opacity=\"{{vein}}\"/>\n      <\/g>\n    ";
-return { CATS, HABITS, QUOTES, THEMES, TOPS, BOTTOMS, SOCKS, SHOES, ACC, RANKS, RANKC, RANKT, EMO, FACE, COMPANION_PRICE };
+return { CATS, HABITS, QUOTES, THEMES, TOPS, BOTTOMS, SOCKS, SHOES, ACC, BUILDS, HEIGHTS, EXPR, MARKS, PAL, ACC_EXCL, RANKS, RANKC, RANKT, EMO, FACE, COMPANION_PRICE };
 })();

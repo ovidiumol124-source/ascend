@@ -26,8 +26,8 @@ Object.assign(A, { esc, pad, dkey, parse, addDays, ddiff, today, wkStart, uid, C
 /* ---------- state ---------- */
 const DEF = () => ({
   v: 1, name: '', start: null, tasks: [], days: {}, cry: 120, owned: { casti: 1, negru: 1, alb: 1 },
-  look: { build: 'atletic', height: 'inalt', skin: '#F6E7DA', hair: '#1E2230', eye: '#2F86E0', top: 'tricou', bottom: 'scurti', socks: 'scurte', shoes: 'adidasi', topColor: '#ECEEF1', bottomColor: '#1B1E26', shoeColor: '#C6F432', accent: '#C6F432', acc: ['casti'], accColor: '#3A4152' },
-  comp: { owned: false, met: false, look: { hair: '#3A2A24', eye: '#3FB37F', skin: '#F6E7DA', top: 'pulover', bottom: 'fusta', socks: 'lungi', shoes: 'bocanci', topColor: '#ECE4D2', bottomColor: '#3A4152', acc: [], accColor: '#F472B6' } },
+  look: { build: 'atletic', height: 'inalt', skin: '#F6E7DA', hair: '#1E2230', eye: '#2F86E0', top: 'tricou', bottom: 'scurti', socks: 'scurte', shoes: 'adidasi', topColor: '#ECEEF1', bottomColor: '#1B1E26', shoeColor: '#C6F432', accent: '#C6F432', acc: ['casti'], accColor: '#3A4152', expr: 'calm', marks: 'bujori', sockColor: '#ECEEF1' },
+  comp: { owned: false, met: false, look: { hair: '#3A2A24', eye: '#3FB37F', skin: '#F6E7DA', top: 'pulover', bottom: 'fusta', socks: 'lungi', shoes: 'bocanci', topColor: '#ECE4D2', bottomColor: '#3A4152', acc: [], accColor: '#F472B6', expr: 'calm', marks: 'bujori', sockColor: '#ECEEF1' } },
   theme: 'negru', frz: {}, pause: null, goals: [], bonus: {}, lastProc: null, quoteSeen: null, vis: true, acts: [], resp: {}, ch: [], notif: {}
 });
 let S = DEF();
@@ -142,10 +142,32 @@ const Store = A.Store = {
     } catch (e) { /* no friends */ }
   }
 };
+/* ---------- look: validare ---------- */
+// O ținută salvată de o versiune veche sau stricată (valori lipsă, necunoscute, culori invalide,
+// accesorii care se suprapun) se repară aici, ca personajul să se deseneze mereu corect.
+const HEX = /^#[0-9a-f]{6}$/i;
+const COLOR_KEYS = ['skin', 'hair', 'eye', 'accent', 'topColor', 'bottomColor', 'shoeColor', 'sockColor', 'accColor'];
+const keys = (L) => L.map((x) => x[0]);
+const enums = () => ({ build: keys(D.BUILDS), height: keys(D.HEIGHTS), top: keys(D.TOPS).concat('rochie'), bottom: keys(D.BOTTOMS).concat('fusta'), socks: keys(D.SOCKS), shoes: keys(D.SHOES), expr: keys(D.EXPR), marks: keys(D.MARKS), model: keys(D.MODELS || [['clasic']]) });
+const ACC_KEYS = () => new Set(D.ACC.flatMap((g) => keys(g[1])));
+// fără dubluri; dintr-un grup exclusiv rămâne ultimul ales
+const exclusive = (list) => list.reduce((out, k) => { const g = D.ACC_EXCL.find((x) => x.includes(k)) || [k]; return out.filter((x) => !g.includes(x)).concat(k); }, []);
+const cleanLook = (look, base = DEF().look) => {
+  const src = look && typeof look === 'object' && !Array.isArray(look) ? look : {};
+  const L = Object.assign({}, base, src), E = enums(), fix = (k) => { if (k in base) L[k] = base[k]; else delete L[k]; };
+  for (const k in E) if (k in L && !E[k].includes(L[k])) fix(k);
+  for (const k of COLOR_KEYS) if (k in L && !HEX.test(String(L[k]))) fix(k);
+  const known = ACC_KEYS(); let acc = L.acc;
+  if (typeof acc === 'string') acc = acc.split(',');
+  L.acc = exclusive((Array.isArray(acc) ? acc : []).map((x) => String(x).trim()).filter((x) => known.has(x)));
+  return L;
+};
+const toggleAcc = (list, k) => { const cur = Array.isArray(list) ? list : []; return cur.includes(k) ? cur.filter((x) => x !== k) : exclusive(cur.concat(k)); };
+Object.assign(A, { cleanLook, toggleAcc });
 function merge(s) {
   const d = DEF();
-  s.look = Object.assign(d.look, s.look || {});
-  s.comp = Object.assign(d.comp, s.comp || {}); s.comp.look = Object.assign(DEF().comp.look, (s.comp && s.comp.look) || {});
+  s.look = cleanLook(s.look, d.look);
+  s.comp = Object.assign(d.comp, s.comp || {}); s.comp.look = cleanLook(s.comp.look, DEF().comp.look);
   s.owned = Object.assign(d.owned, s.owned || {});
   for (const k of ['tasks', 'goals', 'acts', 'ch']) if (!Array.isArray(s[k])) s[k] = [];
   for (const k of ['days', 'frz', 'bonus', 'resp', 'notif']) if (!s[k] || typeof s[k] !== 'object') s[k] = {};
@@ -254,7 +276,8 @@ A.freezesLeft = () => 2 - (S.frz[today().slice(0, 7)] || 0);
 /* ---------- character ---------- */
 const BodyC = new Function('DCLogic', BODY.code + '\nreturn Component;')(class { constructor(p) { this.props = p || {}; this.state = {}; } });
 A.body = (look, extra = {}) => {
-  const p = Object.assign({}, look, extra);
+  // se desenează mereu o ținută validă, chiar dacă vine dintr-un fișier vechi sau stricat
+  const p = Object.assign(cleanLook(look, extra.gender === 'f' ? DEF().comp.look : DEF().look), extra);
   if (Array.isArray(p.acc)) p.acc = p.acc.join(',');
   const v = new BodyC(p).renderVals();
   return BODY.tpl.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (m, k) => (v[k] == null ? '' : v[k]));

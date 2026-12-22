@@ -141,9 +141,14 @@ Object.assign(T, {
   'Poza nu s-a putut salva (memoria e plină).': 'The photo could not be saved (storage is full).', 'Taskul se bifează fără poză.': 'The task is checked in without a photo.',
   'Anulează bifa': 'Uncheck', 'Încă # zi cu taskuri ca să urci un nivel.': '# more day with tasks to climb a level.', 'Încă # zile cu taskuri ca să urci un nivel.': '# more days with tasks to climb a level.',
   'Fiecare # zile cu taskuri te urcă un nivel.': 'Every # days with tasks lifts you one level.', 'Mai ai # zi până la următorul.': '# more day to the next one.', 'Mai ai # zile până la următorul.': '# more days to the next one.',
-  'Când ieși, continui exact din': 'When you get back, you continue right from', 'Calea greșită': 'The wrong path'
+  'Când ieși, continui exact din': 'When you get back, you continue right from', 'Calea greșită': 'The wrong path',
+  /* personaj: opțiuni noi */
+  'Expresie': 'Expression', 'Zâmbet': 'Smile', 'Serios': 'Serious', 'Hotărât': 'Determined', 'Semne pe față': 'Face marks', 'Bujori': 'Blush', 'Pistrui': 'Freckles', 'Aluniță': 'Beauty mark', 'Cicatrice': 'Scar',
+  'Culoare șosete': 'Sock color', 'Încearcă o combinație la întâmplare': 'Try a random combination',
+  'Din pălării și ochelari porți câte una: alegerea nouă o înlocuiește pe cea veche.': 'You wear one hat and one pair of glasses at a time: a new pick replaces the old one.'
 });
-PREF.push(['Ultimul backup: ', 'Last backup: ']);
+PREF.push(['Ultimul backup: ', 'Last backup: '], ['Culoare șosete ', 'Sock color ']);
+T['Deblochează · # cristale (îți lipsesc #)'] = 'Unlock · # crystals (# missing)';
 function tr(s) {
   const lead = s.match(/^\s*/)[0], trail = s.match(/\s*$/)[0], core = s.trim(); if (!core) return s;
   if (T[norm(core)] == null && core.includes(' + ')) { const parts = core.split(' + '); const t2 = parts.map((p) => tr(p)); if (t2.some((x, i) => x !== parts[i])) return lead + t2.join(' + ') + trail; }
