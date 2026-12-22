@@ -82,6 +82,9 @@ ACT.trTab = (el) => { ui.tab = el.dataset.v; A.refresh(); };
 
 
 /* ---------- motive / explicații cu + ---------- */
+const pnlField = (o, act, label, ph, af) => `<div class="field"><span>${label}</span><div class="seg2" style="display:flex;gap:6px;margin-bottom:8px"><button class="chip ${!o.neg ? 'on' : ''}" data-a="${act}Sign" data-v="0" style="flex:1;justify-content:center;height:42px;${!o.neg ? 'background:rgba(61,220,132,.18);border-color:#3DDC84;color:#3DDC84' : ''}">＋ Câștig</button><button class="chip ${o.neg ? 'on' : ''}" data-a="${act}Sign" data-v="1" style="flex:1;justify-content:center;height:42px;${o.neg ? 'background:rgba(255,107,107,.18);border-color:#FF6B6B;color:#FF6B6B' : ''}">− Pierdere</button></div><div style="position:relative"><b style="position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:17px;color:${o.neg ? '#FF6B6B' : '#3DDC84'};pointer-events:none">${o.neg ? '−$' : '+$'}</b><input class="in" inputmode="decimal" data-in="${act}In" data-k="pnl" value="${esc(String(o.pnl || '').replace('-', ''))}" placeholder="${ph}" style="padding-left:44px" ${af ? 'autofocus' : ''}></div></div>`;
+const pnlVal = (o) => { const raw = String(o.pnl || ''); const v = parseFloat(raw.replace(',', '.').replace(/[^\d.]/g, '')); if (!isFinite(v)) return NaN; return (o.neg || raw.trim().startsWith('-')) && v !== 0 ? -Math.abs(v) : Math.abs(v); };
+const pnlSign = (o, el, redraw) => { const box = el.closest('.sheet'); const inp = box && box.querySelector('input[data-k=pnl]'); if (inp) o.pnl = inp.value; o.neg = el.dataset.v === '1'; o.pnl = String(o.pnl || '').replace('-', ''); redraw(); };
 const listEd = (arr, key, label, ph, add) => `<div class="field"><span>${label}</span>${arr.map((v, i) => `<div class="row" style="gap:6px;margin-bottom:6px;animation:rise .35s var(--ease) both"><input class="in sp" data-in="lxIn" data-key="${key}" data-i="${i}" value="${esc(v)}" placeholder="${ph}" maxlength="160"><button class="ib" data-a="lxDel" data-key="${key}" data-i="${i}" aria-label="Șterge" style="flex:none;width:40px;height:40px">${icon('x')}</button></div>`).join('')}<button class="chip" data-a="lxAdd" data-key="${key}" style="height:38px">${icon('plus').replace('<svg ', '<svg width="15" height="15" ')} ${add}</button></div>`;
 const LX = { why: () => nw.why, exp: () => cl.exp, qwhy: () => q.why };
 const LXR = { why: () => A.reSheet(newHtml()), exp: () => A.reSheet(closeHtml()), qwhy: () => A.reSheet(qHtml()) };
@@ -120,18 +123,19 @@ ACT.tGo = () => {
 
 /* ---------- ieșire ---------- */
 const cl = {};
-const closeHtml = () => `<h2>Închide tradeul</h2><div class="field" style="margin-top:12px"><span>Rezultat în $ (minus pentru pierdere)</span><input class="in" inputmode="decimal" data-in="cIn" data-k="pnl" value="${esc(cl.pnl)}" placeholder="ex: 120 sau -80" autofocus></div>
+const closeHtml = () => `<h2>Închide tradeul</h2><div style="margin-top:12px"></div>${pnlField(cl, 'c', 'Rezultat', 'ex: 120', true)}
   <div class="field"><span>Cum ai ieșit</span><div class="chips">${EXITS.map(([k, n]) => `<button class="chip ${cl.exit === k ? 'on' : ''}" data-a="cExit" data-v="${k}">${n}</button>`).join('')}</div></div>
   ${cl.exit === 'frica' ? '<p class="note" style="color:#FF8A3D;margin:-4px 0 10px">Notează ce ai simțit. Așa vezi tiparul și scapi de el.</p>' : ''}
   <div class="field"><span>Ce ai simțit</span><textarea class="in" data-in="cIn" data-k="feel" maxlength="300" placeholder="ex: calm la intrare, frică la pullback">${esc(cl.feel)}</textarea></div>
   <div class="field"><span>Ce ai învățat</span><textarea class="in" data-in="cIn" data-k="note" maxlength="300">${esc(cl.note)}</textarea></div>
   ${listEd(cl.exp, 'exp', 'Alte explicații', 'ex: am ieșit înainte de știri', 'Altă explicație')}
   <button class="btn" data-a="cSave">Salvează în jurnal</button>`;
-ACT.tClose = () => { Object.assign(cl, { pnl: '', exit: '', feel: '', note: '', exp: [] }); A.openSheet(closeHtml()); };
+ACT.tClose = () => { Object.assign(cl, { pnl: '', neg: false, exit: '', feel: '', note: '', exp: [] }); A.openSheet(closeHtml()); };
 ACT.cIn = (el) => { cl[el.dataset.k] = el.value; };
+ACT.cSign = (el) => pnlSign(cl, el, () => A.reSheet(closeHtml()));
 ACT.cExit = (el) => { cl.exit = el.dataset.v; A.reSheet(closeHtml()); };
 ACT.cSave = () => {
-  const v = parseFloat(String(cl.pnl).replace(',', '.').replace(/[^\d.-]/g, ''));
+  const v = pnlVal(cl);
   if (!isFinite(v)) { A.toast('Scrie rezultatul în $'); return; }
   if (!cl.exit) { A.toast('Alege cum ai ieșit'); return; }
   const t = T(), o = t.trades.find((x) => x.open); if (!o) return;
@@ -141,18 +145,34 @@ ACT.cSave = () => {
   const d = dayStats(today());
   if (d.loss >= t.maxL || d.n >= t.maxT) setTimeout(() => A.toast(d.loss >= t.maxL ? 'Limita de pierderi atinsă. Gata pe azi.' : 'Limita de tranzacții atinsă. Gata pe azi.'), 1200);
 };
+const actBtns = (x) => `<div class="grid2" style="margin-top:14px"><button class="btn ghost" data-a="tEdit" data-id="${x.id}">✎ Editează</button><button class="btn ghost" data-a="tDelT" data-id="${x.id}" style="color:#FF6B6B;border-color:rgba(255,107,107,.45)">🗑 Șterge</button></div>${ui.from ? `<button class="btn ghost" data-a="tcBack" style="margin-top:8px">‹ Înapoi la zi</button>` : ''}`;
+ACT.tcBack = () => { if (ui.from) A.reSheet(dayHtml(ui.from)); };
 ACT.tView = (el) => {
+  ui.del = null; if (el.dataset.from !== undefined) ui.from = el.dataset.from || null; else if (!el.closest || !el.closest('.sheet')) ui.from = null;
   const x = T().trades.find((y) => y.id === el.dataset.id); if (!x) return;
   const ex = (EXITS.find((e) => e[0] === x.exit) || [, ''])[1];
-  if (x.sum) { A.openSheet(`<h2>Rezultatul zilei</h2><div class="muted">${esc(A.niceDate(x.day))}</div><div class="h" style="font-size:32px;font-weight:700;margin:10px 0;color:${col(x.pnl)}">${money(x.pnl)}</div><div class="mini">${x.cnt} trades · ${x.wins}W · ${x.cnt - x.wins}L</div><button class="btn ghost" data-a="tDelT" data-id="${x.id}" style="margin-top:12px;color:#FF6B6B">${ui.del === x.id ? 'Apasă din nou ca să ștergi' : 'Șterge din jurnal'}</button>`); return; }
-  A.openSheet(`<h2>${esc(x.inst)} · ${x.dir === 'long' ? 'Long' : 'Short'}</h2><div class="muted">${esc(A.niceDate(x.day))} · ${new Date(x.t).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' })}</div>
+  const show = (h) => A.sheetOpen() ? A.reSheet(h) : A.openSheet(h);
+  if (x.sum) { show(`<h2>Rezultatul zilei</h2><div class="muted">${esc(A.niceDate(x.day))}</div><div class="h" style="font-size:32px;font-weight:700;margin:10px 0;color:${col(x.pnl)}">${money(x.pnl)}</div><div class="mini">${x.cnt} trades · ${x.wins}W · ${x.cnt - x.wins}L</div>${actBtns(x)}`); return; }
+  show(`<h2>${esc(x.inst)} · ${x.dir === 'long' ? 'Long' : 'Short'}</h2><div class="muted">${esc(A.niceDate(x.day))} · ${new Date(x.t).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' })}</div>
     <div class="h" style="font-size:32px;font-weight:700;margin:10px 0;color:${col(x.pnl)}">${money(x.pnl)}</div>
     <div class="grid3"><div class="mini"><b>${esc(x.entry || '—')}</b><span>intrare</span></div><div class="mini"><b>${esc(x.stop || '—')}</b><span>stop</span></div><div class="mini"><b>${esc(x.tgt || '—')}</b><span>target</span></div></div>
     <div class="mini" style="margin-top:8px"><span>Ieșire</span><div>${esc(ex)}${x.aplus ? ' · setup A+' : ' · fără A+'}${x.rule ? ' · peste limita zilei' : ''}</div></div>
     ${listView(x.why, 'Motive')}${listView(x.live, 'Note pe parcurs')}${listView(x.exp, 'Alte explicații')}${x.feel ? `<div class="mini" style="margin-top:8px"><span>Ce ai simțit</span><div>${esc(x.feel)}</div></div>` : ''}${x.note ? `<div class="mini" style="margin-top:8px"><span>Ce ai învățat</span><div>${esc(x.note)}</div></div>` : ''}
-    <button class="btn ghost" data-a="tDelT" data-id="${x.id}" style="margin-top:12px;color:#FF6B6B">${ui.del === x.id ? 'Apasă din nou ca să ștergi' : 'Șterge din jurnal'}</button>`);
+    ${actBtns(x)}`);
 };
-ACT.tDelT = (el) => { if (ui.del !== el.dataset.id) { ui.del = el.dataset.id; ACT.tView(el); return; } const t = T(); t.trades = t.trades.filter((x) => x.id !== el.dataset.id); ui.del = null; Store.save(); A.closeSheet(); A.refresh(); };
+const afterChange = (msg) => { Store.save(); A.refresh(); A.toast(msg); if (ui.from) A.reSheet(dayHtml(ui.from)); else A.closeSheet(); };
+ACT.tDelT = (el) => {
+  const id = el.dataset.id;
+  if (ui.del !== id) { ui.del = id; A.vib(10); el.innerHTML = 'Sigur? Apasă din nou'; el.style.background = '#FF6B6B'; el.style.color = '#fff'; el.style.borderColor = '#FF6B6B'; el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.06)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'cubic-bezier(.2,.9,.3,1.3)' }); clearTimeout(ui.delT); ui.delT = setTimeout(() => { if (ui.del === id && el.isConnected) { ui.del = null; el.innerHTML = '🗑 Șterge'; el.style.background = ''; el.style.color = '#FF6B6B'; el.style.borderColor = 'rgba(255,107,107,.45)'; } }, 4000); return; }
+  const t = T(); t.trades = t.trades.filter((x) => x.id !== id); ui.del = null; A.vib(20); afterChange('Trade șters');
+};
+const ed = {};
+const editHtml = () => `<h2>Editează</h2><div class="muted" style="margin-bottom:10px">${esc(A.niceDate(ed.x.day))}${ed.x.sum ? ' · rezultatul zilei' : ' · ' + esc(ed.x.inst)}</div>${pnlField(ed, 'e', ed.x.sum ? 'P&L total al zilei' : 'Rezultat', 'ex: 120', true)}${ed.x.sum ? `<div class="grid2"><div class="field"><span>Câte trades</span><input class="in" type="number" min="1" max="50" data-in="eIn" data-k="cnt" value="${esc(ed.cnt)}"></div><div class="field"><span>Câte câștigătoare</span><input class="in" type="number" min="0" max="50" data-in="eIn" data-k="wins" value="${esc(ed.wins)}"></div></div>` : ''}<button class="btn" data-a="eSave">Salvează</button><button class="btn ghost" data-a="eBack" style="margin-top:8px">Înapoi</button>`;
+ACT.tEdit = (el) => { const x = T().trades.find((y) => y.id === el.dataset.id); if (!x) return; Object.assign(ed, { x, pnl: String(Math.abs(+x.pnl || 0)), neg: (+x.pnl || 0) < 0, cnt: String(x.cnt || 1), wins: String(x.wins || 0) }); A.reSheet(editHtml()); };
+ACT.eIn = (el) => { ed[el.dataset.k] = el.value; };
+ACT.eSign = (el) => pnlSign(ed, el, () => A.reSheet(editHtml()));
+ACT.eBack = () => ACT.tView({ dataset: { id: ed.x.id }, closest: () => true });
+ACT.eSave = () => { const v = pnlVal(ed); if (!isFinite(v)) { A.toast('Scrie rezultatul în $'); return; } const x = ed.x; x.pnl = v; if (x.sum) { const c = Math.max(1, Math.min(50, parseInt(ed.cnt, 10) || 1)); x.cnt = c; x.wins = Math.max(0, Math.min(c, parseInt(ed.wins, 10) || 0)); } afterChange('Salvat'); };
 
 /* ---------- reguli ---------- */
 const st = {};
@@ -243,21 +263,22 @@ A.tradeCalMount = (el) => {
 const dayHtml = (k) => {
   const ts = T().trades.filter((x) => x.day === k && !x.open); const p = ts.reduce((a, x) => a + (+x.pnl || 0), 0); const s = rangeStats(k, k);
   return `<h2>${esc(A.niceDate(k).replace(/^./, (c) => c.toUpperCase()))}</h2><div class="h" style="font-size:32px;font-weight:700;margin:6px 0 2px;color:${col(p)}">${ts.length ? money(p) : '$0'}</div><div class="muted" style="font-size:13px;margin-bottom:12px">${s.n ? `${s.n} trades · ${s.w}W · ${s.l}L · ${s.wr}%` : 'Nicio tranzacție în ziua asta'}</div>
-    ${ts.map((x) => `<button class="mini" data-a="tView" data-id="${x.id}" style="display:block;width:100%;text-align:left;margin-bottom:6px"><div class="row"><b class="sp" style="font-size:14px;font-family:Inter">${x.sum ? `Rezultatul zilei · ${x.cnt} trades` : esc(x.inst) + ' · ' + (x.dir === 'long' ? 'Long' : 'Short')}</b><b class="h" style="color:${col(x.pnl)}">${money(x.pnl)}</b></div><span>${x.sum ? `${x.wins}W · ${x.cnt - x.wins}L` : esc((EXITS.find((e) => e[0] === x.exit) || [, ''])[1]) + (x.aplus ? ' · A+' : '')}</span></button>`).join('')}
+    ${ts.map((x) => `<button class="mini" data-a="tView" data-id="${x.id}" data-from="${k}" style="display:block;width:100%;text-align:left;margin-bottom:6px"><div class="row"><b class="sp" style="font-size:14px;font-family:Inter">${x.sum ? `Rezultatul zilei · ${x.cnt} trades` : esc(x.inst) + ' · ' + (x.dir === 'long' ? 'Long' : 'Short')}</b><b class="h" style="color:${col(x.pnl)}">${money(x.pnl)}</b></div><span>${x.sum ? `${x.wins}W · ${x.cnt - x.wins}L` : esc((EXITS.find((e) => e[0] === x.exit) || [, ''])[1]) + (x.aplus ? ' · A+' : '')}</span></button>`).join('')}
     ${k <= today() ? `<div class="grid2" style="margin-top:10px"><button class="btn ghost" data-a="qAdd" data-k="${k}" data-v="one">+ Un trade</button><button class="btn ghost" data-a="qAdd" data-k="${k}" data-v="sum">+ Rezultatul zilei</button></div><p class="note" style="margin-top:8px">„Rezultatul zilei” e pentru zilele vechi: pui doar totalul, câte trades și câte câștigătoare.</p>` : ''}`;
 };
 ACT.tcDay = (el) => { if (ui.swiped && Date.now() - ui.swiped < 400) return; ui.day = el.dataset.k; A.vib(6); A.openSheet(dayHtml(el.dataset.k)); };
 const q = {};
 const qHtml = () => q.mode === 'sum'
-  ? `<h2>Rezultatul zilei</h2><div class="muted" style="margin-bottom:12px">${esc(A.niceDate(q.k))}</div><div class="field"><span>P&L total în $</span><input class="in" inputmode="decimal" data-in="qIn" data-k="pnl" value="${esc(q.pnl)}" placeholder="ex: 452.25 sau -401" autofocus></div><div class="grid2"><div class="field"><span>Câte trades</span><input class="in" type="number" min="1" max="50" data-in="qIn" data-k="cnt" value="${esc(q.cnt)}"></div><div class="field"><span>Câte câștigătoare</span><input class="in" type="number" min="0" max="50" data-in="qIn" data-k="wins" value="${esc(q.wins)}"></div></div><button class="btn" data-a="qSave">Salvează ziua</button>`
-  : `<h2>Trade în ${esc(A.niceDate(q.k))}</h2><div class="grid2" style="margin-top:12px"><div class="field"><span>Instrument</span><input class="in" data-in="qIn" data-k="inst" value="${esc(q.inst)}" maxlength="12"></div><div class="field"><span>Direcție</span>${A.segHtml('qd', [['long', 'Long'], ['short', 'Short']], q.dir, 'qDir')}</div></div><div class="field"><span>Rezultat în $</span><input class="in" inputmode="decimal" data-in="qIn" data-k="pnl" value="${esc(q.pnl)}" placeholder="ex: 120 sau -80"></div><div class="field"><span>Cum ai ieșit</span><div class="chips">${EXITS.map(([k, n]) => `<button class="chip ${q.exit === k ? 'on' : ''}" data-a="qExit" data-v="${k}">${n}</button>`).join('')}</div></div>${listEd(q.why, 'qwhy', 'Motive / explicații', 'ex: break după range-ul de dimineață', 'Adaugă')}<button class="chip ${q.aplus ? 'on' : ''}" data-a="qA" style="height:44px;width:100%;justify-content:center;margin-bottom:12px">${q.aplus ? '✓ ' : ''}A fost setup A+</button><button class="btn" data-a="qSave">Salvează tradeul</button>`;
-ACT.qAdd = (el) => { const last = T().trades.filter((x) => !x.sum).pop(); Object.assign(q, { k: el.dataset.k, mode: el.dataset.v, pnl: '', cnt: '1', wins: '0', inst: (last && last.inst) || 'MNQ', dir: 'long', exit: '', aplus: false, why: [] }); A.reSheet(qHtml()); };
+  ? `<h2>Rezultatul zilei</h2><div class="muted" style="margin-bottom:12px">${esc(A.niceDate(q.k))}</div>${pnlField(q, 'q', 'P&L total al zilei', 'ex: 452.25', true)}<div class="grid2"><div class="field"><span>Câte trades</span><input class="in" type="number" min="1" max="50" data-in="qIn" data-k="cnt" value="${esc(q.cnt)}"></div><div class="field"><span>Câte câștigătoare</span><input class="in" type="number" min="0" max="50" data-in="qIn" data-k="wins" value="${esc(q.wins)}"></div></div><button class="btn" data-a="qSave">Salvează ziua</button>`
+  : `<h2>Trade în ${esc(A.niceDate(q.k))}</h2><div class="grid2" style="margin-top:12px"><div class="field"><span>Instrument</span><input class="in" data-in="qIn" data-k="inst" value="${esc(q.inst)}" maxlength="12"></div><div class="field"><span>Direcție</span>${A.segHtml('qd', [['long', 'Long'], ['short', 'Short']], q.dir, 'qDir')}</div></div>${pnlField(q, 'q', 'Rezultat', 'ex: 120')}<div class="field"><span>Cum ai ieșit</span><div class="chips">${EXITS.map(([k, n]) => `<button class="chip ${q.exit === k ? 'on' : ''}" data-a="qExit" data-v="${k}">${n}</button>`).join('')}</div></div>${listEd(q.why, 'qwhy', 'Motive / explicații', 'ex: break după range-ul de dimineață', 'Adaugă')}<button class="chip ${q.aplus ? 'on' : ''}" data-a="qA" style="height:44px;width:100%;justify-content:center;margin-bottom:12px">${q.aplus ? '✓ ' : ''}A fost setup A+</button><button class="btn" data-a="qSave">Salvează tradeul</button>`;
+ACT.qAdd = (el) => { const last = T().trades.filter((x) => !x.sum).pop(); Object.assign(q, { k: el.dataset.k, mode: el.dataset.v, pnl: '', neg: false, cnt: '1', wins: '0', inst: (last && last.inst) || 'MNQ', dir: 'long', exit: '', aplus: false, why: [] }); A.reSheet(qHtml()); };
 ACT.qIn = (el) => { q[el.dataset.k] = el.value; };
+ACT.qSign = (el) => pnlSign(q, el, () => A.reSheet(qHtml()));
 ACT.qDir = (el) => { q.dir = el.dataset.v; A.reSheet(qHtml()); };
 ACT.qExit = (el) => { q.exit = el.dataset.v; A.reSheet(qHtml()); };
 ACT.qA = () => { q.aplus = !q.aplus; A.reSheet(qHtml()); };
 ACT.qSave = () => {
-  const v = parseFloat(String(q.pnl).replace(',', '.').replace(/[^\d.-]/g, '')); if (!isFinite(v)) { A.toast('Scrie rezultatul în $'); return; }
+  const v = pnlVal(q); if (!isFinite(v)) { A.toast('Scrie rezultatul în $'); return; }
   const t = T(); const base = { id: A.uid(), day: q.k, t: A.parse(q.k).getTime() + 15.5 * 3600e3, open: false, pnl: v };
   if (q.mode === 'sum') { const c = Math.max(1, Math.min(50, parseInt(q.cnt, 10) || 1)); const w = Math.max(0, Math.min(c, parseInt(q.wins, 10) || 0)); t.trades.push(Object.assign(base, { sum: true, cnt: c, wins: w, inst: '', dir: '' })); }
   else { if (!q.exit) { A.toast('Alege cum ai ieșit'); return; } t.trades.push(Object.assign(base, { inst: (q.inst || 'MNQ').toUpperCase().slice(0, 12), dir: q.dir, exit: q.exit, aplus: q.aplus, why: clean(q.why), rule: false, feel: '', note: '' })); }
