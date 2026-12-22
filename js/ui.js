@@ -176,7 +176,16 @@ function dragToClose(s) {
 
 /* ---------- toast ---------- */
 let tt = null;
-A.toast = (msg) => { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2600); };
+// opt.action + opt.fn: un buton în mesaj (ex: „Anulează”), care stă mai mult pe ecran ca să ai timp să-l apeși
+A.toast = (msg, opt) => {
+  const t = document.getElementById('toast'); t.textContent = msg; t.classList.toggle('act', !!(opt && opt.action));
+  if (opt && opt.action) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = opt.action;
+    b.addEventListener('click', () => { clearTimeout(tt); t.classList.remove('on', 'act'); b.remove(); opt.fn && opt.fn(); }, { once: true });
+    t.appendChild(b);
+  }
+  t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), opt && opt.action ? 5000 : 2600);
+};
 
 /* ---------- particles ---------- */
 const fx = { c: null, x: null, ps: [], run: false };

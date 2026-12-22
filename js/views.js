@@ -31,7 +31,8 @@ V.onboard = {
       <div class="field st"><span>Cum te cheamă?</span><input class="in" data-in="obName" value="${esc(ob.name)}" placeholder="Numele tău" maxlength="24" autocomplete="given-name"></div>
       <div class="st" style="margin:6px 0 10px"><b>Alege primele obiceiuri</b><div class="note">Poți adăuga, schimba sau șterge oricând cu butonul +.</div></div>
       ${sugg}
-      <button class="btn st" data-a="obStart" ${n && ob.name.trim() ? '' : 'disabled'} style="margin-top:8px">Începe drumul · ${n} ${n === 1 ? 'obicei' : 'obiceiuri'}</button>`;
+      <button class="btn st" data-a="obStart" ${n && ob.name.trim() ? '' : 'disabled'} style="margin-top:8px">Începe drumul · ${n} ${n === 1 ? 'obicei' : 'obiceiuri'}</button>
+      <button class="btn ghost st" data-a="open" data-v="sync" style="margin-top:8px">Ai un backup? Importă-l</button>`;
   }
 };
 ACT.obName = (el) => { ob.name = el.value; const b = document.querySelector('[data-a=obStart]'); if (b) b.disabled = !(ob.name.trim() && Object.values(ob.pick).some(Boolean)); };
@@ -39,7 +40,7 @@ ACT.obPick = (el) => { ob.pick[el.dataset.id] = !ob.pick[el.dataset.id]; el.clas
 ACT.obStart = () => {
   const s = S(); const t = today();
   s.name = ob.name.trim().slice(0, 24); s.start = t;
-  for (const id in ob.pick) if (ob.pick[id]) { const ck = id.replace(/\d+$/, ''), i = +id.match(/\d+$/)[0]; const h = D.HABITS[ck][i]; s.tasks.push({ id: A.uid(), name: h[0], cat: ck, diff: h[1], freq: h[2], photo: true, ai: true, rem: '', note: '', created: t }); }
+  for (const id in ob.pick) if (ob.pick[id]) { const ck = id.replace(/\d+$/, ''), i = +id.match(/\d+$/)[0]; const h = D.HABITS[ck][i]; s.tasks.push({ id: A.uid(), name: h[0], cat: ck, diff: h[1], freq: h[2], photo: true, ai: true, rem: '', note: '', created: t, upd: Date.now() }); }
   Store.save(); A.invalidate(); A.go('home', {}, { reset: true });
   setTimeout(() => A.toast('Drumul a început. Bifează primul task!'), 600);
 };
@@ -63,7 +64,8 @@ V.home = {
     const rk = c.overall;
     return `<div class="top st"><div class="t"><small>${esc(A.niceDate(t))}</small><b>${greet}${s.name ? ', ' + esc(s.name) : ''}</b></div><div class="row" style="gap:8px">${gemPill(s.cry)}${A.tradeHeaderBtn ? A.tradeHeaderBtn() : ''}<button class="ib" data-a="open" data-v="friends" aria-label="Prieteni">${icon('friends')}</button><button class="ib" data-a="open" data-v="coach" aria-label="Coach AI">${icon('chat')}</button></div></div>
     ${showQ ? `<div class="st" style="position:relative;margin-bottom:14px">${A.quoteCard(q)}<button class="ib" data-a="quoteSeen" aria-label="Ascunde mesajul" style="position:absolute;right:8px;top:8px;width:36px;height:36px;background:rgba(0,0,0,.35);color:#fff">${icon('x')}</button></div>` : ''}
-    ${c.lvl > 0 ? `<div class="card st tap" data-a="tab" data-v="road" style="background:#2A1416;border:1px solid #FF6B6B"><div class="cap" style="color:#FF6B6B">Ai ieșit de pe drum · nivelul ${c.lvl}</div><div style="margin-top:4px">${esc(L[4] || 'Calea greșită')}. Încă ${3 - c.climb} ${3 - c.climb === 1 ? 'zi' : 'zile'} cu taskuri ca să urci un nivel.</div></div>` : ''}
+    ${c.lvl > 0 ? `<div class="card st tap" data-a="tab" data-v="road" style="background:#2A1416;border:1px solid #FF6B6B"><div class="cap" style="color:#FF6B6B">Ai ieșit de pe drum · nivelul ${c.lvl}</div><div style="margin-top:4px"><span>${esc(L[4] || 'Calea greșită')}</span>. <span>Încă ${3 - c.climb} ${3 - c.climb === 1 ? 'zi' : 'zile'} cu taskuri ca să urci un nivel.</span></div></div>` : ''}
+    ${A.backupDue && A.backupDue() ? A.backupCard() : ''}
     <div class="card st tap" data-a="compare" role="button" aria-label="Comparații">
       <div class="row" style="align-items:flex-start"><div class="sp"><div class="cap">Față de ziua 1</div><div class="big acc" style="margin:6px 0 4px">${A.num('pct', c.pct, 'pct')}</div><div class="muted" style="font-size:13px">Apasă pentru comparații</div></div>
       <div style="display:flex;flex-direction:column;align-items:center;gap:4px"><svg width="54" height="60" viewBox="0 0 54 60" aria-hidden="true"><path d="M27 2l23 13v30L27 58 4 45V15z" fill="${rk.c}" opacity=".18" stroke="${rk.c}" stroke-width="2"/><path d="M27 16l11 6.5v13L27 42l-11-6.5v-13z" fill="${rk.c}"/></svg><span style="font-size:12px;font-weight:700;color:${rk.c}">${rk.name}</span></div></div>
@@ -115,6 +117,7 @@ function complete(tk, pid, el, ai) {
   const s = S(), t = today();
   s.days[t] = s.days[t] || {}; s.days[t].done = s.days[t].done || {};
   s.days[t].done[tk.id] = { t: Date.now(), ph: pid || null }; if (ai) s.days[t].done[tk.id].ai = ai;
+  if (s.days[t].undone) delete s.days[t].undone[tk.id];
   const cr = CRY[tk.freq][tk.diff]; s.cry += cr;
   s.acts.push({ id: A.uid(), t: Date.now(), txt: `a bifat „${tk.name}”${pid ? ' cu poză' : ''}`, cat: tk.cat });
   if (s.acts.length > 30) s.acts = s.acts.slice(-30);
@@ -135,8 +138,19 @@ function complete(tk, pid, el, ai) {
 A.complete = complete;
 function undo(tk, k) {
   const s = S(); const d = s.days[k]; if (!d || !d.done) return;
-  delete d.done[tk.id]; s.cry = Math.max(0, s.cry - CRY[tk.freq][tk.diff]);
-  Store.save(k); Store.save(); A.invalidate(); A.refresh(); A.toast('Bifa a fost anulată');
+  const prev = d.done[tk.id], cry0 = s.cry;
+  delete d.done[tk.id]; s.cry = Math.max(0, s.cry - CRY[tk.freq][tk.diff]); const lost = cry0 - s.cry;
+  d.undone = d.undone || {}; d.undone[tk.id] = Date.now(); // ținut minte, ca sincronizarea să nu readucă bifa
+  Store.save(k); Store.save(); A.invalidate(); A.refresh(); A.vib(10);
+  A.toast('Bifa a fost anulată', { action: 'Anulează', fn: () => redo(tk, k, prev, lost) });
+}
+// o atingere greșită: bifa revine exact cum era (cu poza și verificarea AI)
+function redo(tk, k, prev, lost) {
+  const s = S(); const d = s.days[k] = s.days[k] || {}; d.done = d.done || {};
+  if (d.done[tk.id]) return;
+  d.done[tk.id] = Object.assign({}, prev, { t: Date.now() }); if (d.undone) delete d.undone[tk.id];
+  s.cry += lost;
+  Store.save(k); Store.save(); A.invalidate(); A.refresh(); A.vib(18); A.toast('Bifa a revenit');
 }
 
 /* ---------- proof ---------- */
@@ -191,9 +205,10 @@ ACT.photo = async (inp) => {
     return;
   }
   st.innerHTML = `<span class="acc" style="font-weight:700">✓ Dovadă acceptată.</span> ${esc(motiv)}`;
-  const pid = A.uid();
-  await Store.savePhoto(pid, { d: thumb, task: tk.id, day: today(), t: Date.now() });
-  setTimeout(() => { A.closeSheet(); setTimeout(() => complete(tk, pid, ui.proofEl, aiDone ? 'ok' : null), 260); }, 900);
+  let pid = A.uid();
+  const saved = await Store.savePhoto(pid, { d: thumb, task: tk.id, day: today(), t: Date.now() });
+  if (!saved) { pid = null; st.innerHTML = '<span style="color:#FF8A3D;font-weight:600">Poza nu s-a putut salva (memoria e plină).</span> Taskul se bifează fără poză.'; }
+  setTimeout(() => { A.closeSheet(); setTimeout(() => complete(tk, pid, ui.proofEl, aiDone ? 'ok' : null), 260); }, saved ? 900 : 2200);
 };
 
 /* ---------- compare ---------- */
@@ -242,8 +257,8 @@ ACT.dTog = (el) => { ui.draft[el.dataset.k] = !ui.draft[el.dataset.k]; if (el.da
 ACT.dSave = () => {
   const d = ui.draft, s = S(); if (!d.name.trim()) return;
   const days = d.freq === 'zi' && Array.isArray(d.days) && d.days.length && d.days.length < 7 ? d.days.slice().sort() : undefined;
-  if (d.id) { const t = find(d.id); Object.assign(t, { name: d.name.trim(), cat: d.cat, freq: d.freq, diff: d.diff, photo: d.photo, ai: d.ai, rem: d.rem, note: d.note, days }); A.toast('Taskul a fost salvat'); }
-  else { s.tasks.push({ id: A.uid(), name: d.name.trim(), cat: d.cat, freq: d.freq, diff: d.diff, photo: d.photo, ai: d.ai && d.photo, rem: d.rem, note: d.note, days, created: today() }); ui.wk = d.freq === 'sapt'; A.toast('Task adăugat'); }
+  if (d.id) { const t = find(d.id); Object.assign(t, { name: d.name.trim(), cat: d.cat, freq: d.freq, diff: d.diff, photo: d.photo, ai: d.ai, rem: d.rem, note: d.note, days, upd: Date.now() }); A.toast('Taskul a fost salvat'); }
+  else { s.tasks.push({ id: A.uid(), name: d.name.trim(), cat: d.cat, freq: d.freq, diff: d.diff, photo: d.photo, ai: d.ai && d.photo, rem: d.rem, note: d.note, days, created: today(), upd: Date.now() }); ui.wk = d.freq === 'sapt'; A.toast('Task adăugat'); }
   Store.save(); A.closeSheet(); A.invalidate();
   if (A.cur().v === 'home') A.refresh(); else if (!d.id) A.go('home', {}, { reset: true }); else A.refresh();
 };
@@ -294,7 +309,7 @@ V.task = {
 };
 ACT.tTab = (el) => { ui.taskTab = el.dataset.v; ui.confirmDel = null; A.refresh(); };
 ACT.tEdit = (el) => { const t = find(el.dataset.id); ui.draft = Object.assign({}, t, { days: Array.isArray(t.days) && t.days.length ? t.days.slice() : [0, 1, 2, 3, 4, 5, 6] }); openDraft(); };
-ACT.tDel = (el) => { if (ui.confirmDel !== el.dataset.id) { ui.confirmDel = el.dataset.id; A.refresh(); return; } const t = find(el.dataset.id); t.arch = today(); ui.confirmDel = null; Store.save(); A.invalidate(); A.go('home', {}, { reset: true, dir: -1 }); A.toast('Task șters'); };
+ACT.tDel = (el) => { if (ui.confirmDel !== el.dataset.id) { ui.confirmDel = el.dataset.id; A.refresh(); return; } const t = find(el.dataset.id); t.arch = today(); t.upd = Date.now(); ui.confirmDel = null; Store.save(); A.invalidate(); A.go('home', {}, { reset: true, dir: -1 }); A.toast('Task șters'); };
 
 /* ================= STATS ================= */
 V.stats = {
@@ -383,7 +398,7 @@ V.road = {
     });
     return `<div class="top st"><div class="t"><small>${c.lvl > 0 ? 'Cale greșită · nivel ' + c.lvl : `Capitolul ${L[0]} · ${esc(L[1])}`}</small><b>${esc(name)}</b></div><button class="ib" data-a="open" data-v="settings" aria-label="Setări">${icon('gear')}</button></div>
       ${final ? `<div class="scene st tap card" data-a="open" data-v="final" style="padding:0">${A.tokyo()}<span class="badge acc">Finalul · apasă</span></div>` : `<div class="scene st" style="animation:pop .7s var(--ease) both">${A.scene(c)}<span class="badge">${c.jdays < 16 && c.lvl === 0 ? 'Ziua ' + (c.jdays + 1) + ' de drum' : esc(L[2])}</span></div>`}
-      ${c.lvl > 0 ? `<div class="card st" style="background:#2A1416;border:1px solid #FF6B6B;margin-top:12px"><b style="color:#FF6B6B">Ai coborât la nivelul ${c.lvl} din 3</b><div style="margin-top:4px;font-size:14px">Fiecare 3 zile cu taskuri te urcă un nivel. Mai ai ${3 - c.climb} ${3 - c.climb === 1 ? 'zi' : 'zile'} până la următorul. Când ieși, continui exact din „${esc(L[2])}”.</div><div class="row" style="gap:6px;margin-top:10px">${[1, 2, 3].map((n) => `<i style="flex:1;height:6px;border-radius:3px;background:${n <= c.lvl ? '#FF6B6B' : 'var(--line)'}"></i>`).join('')}</div></div>`
+      ${c.lvl > 0 ? `<div class="card st" style="background:#2A1416;border:1px solid #FF6B6B;margin-top:12px"><b style="color:#FF6B6B">Ai coborât la nivelul ${c.lvl} din 3</b><div style="margin-top:4px;font-size:14px"><span>Fiecare 3 zile cu taskuri te urcă un nivel.</span> <span>Mai ai ${3 - c.climb} ${3 - c.climb === 1 ? 'zi' : 'zile'} până la următorul.</span> <span>Când ieși, continui exact din</span> „<span>${esc(L[2])}</span>”.</div><div class="row" style="gap:6px;margin-top:10px">${[1, 2, 3].map((n) => `<i style="flex:1;height:6px;border-radius:3px;background:${n <= c.lvl ? '#FF6B6B' : 'var(--line)'}"></i>`).join('')}</div></div>`
         : `<div class="grid2 st" style="margin-top:12px"><div class="mini"><b>${c.jdays}</b><span>zile pe drum</span></div><div class="mini"><b>${c.loc >= 26 ? '—' : c.toNext}</b><span>${c.loc >= 26 ? 'ai ajuns' : 'zile până la următorul loc'}</span></div></div>`}
       ${!s.comp.owned ? `<div class="card tap st" data-a="shopComp" style="margin-top:12px;display:flex;gap:12px;align-items:center;border:1px solid #3A3220"><span style="width:28px;color:#F5C542">${icon('spark')}</span><div class="sp"><b>Companion mitic</b><div class="note">Cineva te poate însoți pe drum · 2000 cristale</div></div><span style="width:20px;transform:scaleX(-1)">${icon('back')}</span></div>` : s.comp.met ? '' : `<div class="card st" style="margin-top:12px"><b>Companionul te așteaptă</b><div class="note">Vă veți întâlni pe Strada goală.</div></div>`}
       <div class="card st" style="margin-top:12px"><div class="cap" style="margin-bottom:6px">Harta · 27 de locuri</div><div class="tl">${tl}</div></div>`;
@@ -658,7 +673,7 @@ V.settings = {
       <div class="card st"><b>Temă</b><div class="chips" style="margin-top:10px">${Object.entries(D.THEMES).filter(([k]) => s.owned[k]).map(([k, th]) => `<button class="chip ${s.theme === k ? 'on' : ''}" data-a="setTheme" data-v="${k}"><i style="width:12px;height:12px;border-radius:6px;background:${th.v[6]}"></i>${th.n}</button>`).join('')}</div><button class="chip" data-a="goShop" style="margin-top:10px">Mai multe teme în magazin</button></div>
       <div class="card st"><b>Pauză medicală</b><p class="note" style="margin:4px 0 10px">Dacă ești bolnav, streak-ul și drumul îngheață. Nu pierzi nimic.</p>${p ? `<div class="mini" style="margin-bottom:8px">Pauză activă până la <b style="display:inline;font-size:14px">${esc(A.niceDate(p.to))}</b></div><div class="grid2"><button class="btn ghost" data-a="pauseExt">Prelungește 7 zile</button><button class="btn ghost" data-a="pauseEnd">Mă simt bine</button></div>` : `<div class="grid2"><button class="btn ghost" data-a="pauseStart" data-v="3">3 zile</button><button class="btn ghost" data-a="pauseStart" data-v="7">7 zile</button></div>`}<p class="note" style="margin-top:8px">Freeze-uri automate: ${A.freezesLeft()} din 2 rămase luna asta (se folosesc singure dacă ratezi o zi).</p></div>
       <div class="card st"><b>Aplicație pe calculator</b><p class="note" style="margin:4px 0 10px">Instalată din aplicația Claude pentru desktop, are fereastra ei și îți trimite mesajul de dimineață ca notificare.</p><div id="inst"><button class="btn ghost" disabled>Se verifică…</button></div></div>
-      <div class="card st"><b>Date</b><p class="note" style="margin:4px 0 10px">Început: ${s.start ? esc(A.niceDate(s.start)) : '—'} · ${s.tasks.filter((x) => !x.arch).length} taskuri active.</p><button class="btn ghost" data-a="reset" style="color:#FF6B6B">${ui.resetC ? 'Apasă din nou: șterge tot progresul' : 'Ia-o de la capăt'}</button></div>
+      <div class="card st"><b>Date</b><p class="note" style="margin:4px 0 10px">Început: ${s.start ? esc(A.niceDate(s.start)) : '—'} · ${s.tasks.filter((x) => !x.arch).length} taskuri active.</p>${window.ASCEND_STANDALONE ? `<p class="note" style="margin:0 0 10px">Datele stau doar pe acest telefon. Fișierul de sincronizare e și backup-ul tău: dacă schimbi telefonul sau ștergi aplicația, îl imporți și îți revine tot progresul.</p><button class="btn" data-a="syncOut" style="margin-bottom:8px">Fă backup acum</button>` : ''}<button class="btn ghost" data-a="reset" style="color:#FF6B6B">${ui.resetC ? 'Apasă din nou: șterge tot progresul' : 'Ia-o de la capăt'}</button></div>
       ${A.tradeSettings ? A.tradeSettings() : ''}<button class="note st" data-a="secret" style="display:block;width:100%;text-align:center;margin-top:10px;background:none;-webkit-tap-highlight-color:transparent">Ascend · procentul crește puțin în fiecare zi bună</button>`;
   },
   async mounted(el) {

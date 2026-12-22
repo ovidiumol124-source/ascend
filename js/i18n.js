@@ -129,8 +129,24 @@ const RK = { 'Fier': 'Iron', 'Bronz': 'Bronze', 'Argint': 'Silver', 'Aur': 'Gold
 for (const r in RK) { T[r] = RK[r]; for (const x of ['I', 'II', 'III']) T[r + ' ' + x] = RK[r] + ' ' + x; T['Încă # puncte până la ' + r] = '# more points to ' + RK[r]; }
 const norm = (s) => s.replace(/[+−-]?\d+(?:[.,]\d+)?/g, '#');
 const PREF = [['Cale greșită: ', 'Wrong path: '], ['Accent (șuvița) ', 'Accent '], ['Culoare accesorii ', 'Accessory color '], ['Culoare jos ', 'Bottom color '], ['Culoare sus ', 'Top color '], ['Culoare încălțări ', 'Shoe color '], ['Ochi ', 'Eyes '], ['Piele ', 'Skin '], ['Păr ', 'Hair '], ['Trade în ', 'Trade on '], ['De la ', 'Since '], ['Disponibil din ', 'Available from '], ['Început: ', 'Started: '], ['Probezi ', 'Trying '], ['Salvat · ', 'Saved · '], ['Idei pentru ', 'Ideas for '], ['Bună dimineața', 'Good morning'], ['Bună seara', 'Good evening'], ['Noapte bună', 'Good night'], ['Salut', 'Hi'], ['a bifat ', 'checked in '], ['Trimis ultima dată: ', 'Last sent: '], ['Capitolul ', 'Chapter '], ['ex: ', 'e.g. '], ['Cale greșită · nivel ', 'Wrong path · level '], ['Ultima: ', 'Last: ']];
+/* backup, salvare, anulare bifă și câteva texte rămase netraduse */
+Object.assign(T, {
+  'apasă': 'tap', 'Am dormit prost, dar am fost la sală, mâine am examen': 'I slept badly, but I went to the gym, exam tomorrow',
+  'Anulează': 'Undo', 'Bifa a revenit': 'Check-in restored', 'Fă un backup': 'Make a backup', 'Fă backup acum': 'Back up now', 'Mai târziu': 'Later',
+  'Tot progresul tău stă doar pe acest telefon. Salvează fișierul în Google Drive sau trimite-ți-l pe WhatsApp, ca să nu-l pierzi niciodată.': 'All your progress lives only on this phone. Save the file to Google Drive or send it to yourself on WhatsApp so you never lose it.',
+  'Datele stau doar pe acest telefon. Fișierul de sincronizare e și backup-ul tău: dacă schimbi telefonul sau ștergi aplicația, îl imporți și îți revine tot progresul.': 'Your data lives only on this phone. The sync file is also your backup: if you change phones or delete the app, import it and all your progress comes back.',
+  'Ai un backup? Importă-l': 'Have a backup? Import it', 'Progresul tău a revenit': 'Your progress is back', 'Anulat': 'Cancelled', 'Fișier trimis': 'File sent', 'Fișierul s-a descărcat': 'File downloaded',
+  'Nu s-a putut salva pe telefon (memoria e plină). Fă un backup din Setări și eliberează spațiu.': 'Could not save on your phone (storage is full). Make a backup from Settings and free up space.',
+  'Nu se salvează: datele din cont nu s-au încărcat. Închide și redeschide aplicația.': 'Not saving: your account data did not load. Close and reopen the app.',
+  'Poza nu s-a putut salva (memoria e plină).': 'The photo could not be saved (storage is full).', 'Taskul se bifează fără poză.': 'The task is checked in without a photo.',
+  'Anulează bifa': 'Uncheck', 'Încă # zi cu taskuri ca să urci un nivel.': '# more day with tasks to climb a level.', 'Încă # zile cu taskuri ca să urci un nivel.': '# more days with tasks to climb a level.',
+  'Fiecare # zile cu taskuri te urcă un nivel.': 'Every # days with tasks lifts you one level.', 'Mai ai # zi până la următorul.': '# more day to the next one.', 'Mai ai # zile până la următorul.': '# more days to the next one.',
+  'Când ieși, continui exact din': 'When you get back, you continue right from', 'Calea greșită': 'The wrong path'
+});
+PREF.push(['Ultimul backup: ', 'Last backup: ']);
 function tr(s) {
   const lead = s.match(/^\s*/)[0], trail = s.match(/\s*$/)[0], core = s.trim(); if (!core) return s;
+  if (T[norm(core)] == null && core.includes(' + ')) { const parts = core.split(' + '); const t2 = parts.map((p) => tr(p)); if (t2.some((x, i) => x !== parts[i])) return lead + t2.join(' + ') + trail; }
   const nums = core.match(/[+−-]?\d+(?:[.,]\d+)?/g) || [];
   let out = T[norm(core)];
   if (out == null) {

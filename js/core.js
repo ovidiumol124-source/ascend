@@ -93,8 +93,16 @@ const Store = A.Store = {
       }
       this.pushProfile();
     } else if (this.mode === 'local') {
-      try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) { /* full */ }
+      try { localStorage.setItem(LS, JSON.stringify(S)); this.failT = 0; } catch (e) { this.saveFail('Nu s-a putut salva pe telefon (memoria e plină). Fă un backup din Setări și eliberează spațiu.'); }
+    } else if (this.mode === 'fail') {
+      this.saveFail('Nu se salvează: datele din cont nu s-au încărcat. Închide și redeschide aplicația.');
     }
+  },
+  failT: 0,
+  saveFail(msg) {
+    // spunem o dată pe minut, nu la fiecare atingere
+    if (this.failT && Date.now() - this.failT < 60000) return;
+    this.failT = Date.now(); A.toast && A.toast(msg);
   },
   async savePhoto(pid, data) {
     if (this.mode === 'db') { try { await this.db.collection('data/users/' + this.id + '/lists/photos').doc(pid).set(data); return true; } catch (e) { return false; } }
@@ -274,5 +282,6 @@ A.tokyo = () => `<svg viewBox="0 0 1200 720" role="img" aria-label="Finalul: bal
 A.meet = (i) => `<svg viewBox="0 0 300 240" role="img" aria-label="Întâlnirea">${'<use href="#' + SCN.meet[i][0] + '"/>' + SCN.meet[i][1]}</svg>`;
 A.STATE = { get: () => S, set: (s) => { S = s; } };
 A.DEF = DEF;
+A.normalize = merge;
 A.inPause = inPause;
 })();

@@ -37,6 +37,10 @@ function tick() {
 async function start() {
   const t0 = performance.now();
   await Store.boot();
+  // cere telefonului să nu șteargă singur datele aplicației când rămâne fără spațiu
+  if (window.ASCEND_STANDALONE && navigator.storage && navigator.storage.persist) {
+    navigator.storage.persisted().then((p) => p || navigator.storage.persist()).then((p) => { Store.persisted = !!p; }).catch(() => {});
+  }
   A.applyTheme();
   A.process();
   Store.onFriends = () => { if (A.cur() && A.cur().v === 'friends') A.refresh(); };

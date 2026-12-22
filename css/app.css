@@ -126,6 +126,9 @@ textarea.in{height:auto;min-height:70px;padding:12px 14px;resize:none;line-heigh
 /* toast */
 #toast{position:fixed;left:50%;top:calc(16px + var(--sat));transform:translate(-50%,-140%);background:var(--text);color:var(--ink);padding:11px 18px;border-radius:16px;font-weight:600;font-size:14px;z-index:99;transition:transform .45s var(--ease);max-width:min(92vw,420px);text-align:center;box-shadow:0 12px 40px -10px rgba(0,0,0,.6)}
 #toast.on{transform:translate(-50%,0)}
+#toast.act{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 8px 8px 18px;width:min(92vw,360px);text-align:left}
+#toast.act button{flex:none;background:var(--ink);color:var(--text);border:0;border-radius:11px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#toast.act button:active{transform:scale(.94)}
 
 /* float score */
 .floatpts{position:fixed;z-index:95;font:700 22px 'Space Grotesk',sans-serif;color:var(--accent);pointer-events:none;text-shadow:0 2px 12px rgba(0,0,0,.5)}

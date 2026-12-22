@@ -51,11 +51,22 @@ ACT.syncOut = async (el) => {
   el.disabled = true; const old = el.innerHTML; el.innerHTML = '<i class="spinner"></i> Pregătesc fișierul…';
   try {
     const f = await buildFile(); const r = await deliver(f);
-    S().syncOut = Date.now(); Store.save();
+    if (r !== 'cancel') { S().syncOut = Date.now(); Store.save(); }
     A.toast(r === 'cancel' ? 'Anulat' : r === 'shared' ? 'Fișier trimis' : 'Fișierul s-a descărcat');
+    if (r !== 'cancel') A.refresh();
   } catch (e) { A.toast('Nu am putut face fișierul'); }
   el.disabled = false; el.innerHTML = old;
 };
+
+/* ---------- backup: pe telefon datele stau doar aici, așa că amintim de un fișier de siguranță ---------- */
+A.backupDue = () => {
+  const s = S(), t = today();
+  if (!window.ASCEND_STANDALONE || !s.start || A.ddiff(s.start, t) < 3) return false;
+  if (s.bkLater && s.bkLater > t) return false;
+  return !s.syncOut || Date.now() - s.syncOut > 7 * 864e5;
+};
+A.backupCard = () => `<div class="card st" style="border:1px solid var(--accent)"><div class="row" style="gap:12px;align-items:flex-start"><span style="width:24px;color:var(--accent);flex:none">${icon('lock')}</span><div class="sp"><b>Fă un backup</b><p class="note" style="margin:4px 0 0">Tot progresul tău stă doar pe acest telefon. Salvează fișierul în Google Drive sau trimite-ți-l pe WhatsApp, ca să nu-l pierzi niciodată.</p><div class="note" style="margin-top:6px">Ultimul backup: ${ago(S().syncOut)}</div></div></div><div class="grid2" style="margin-top:12px"><button class="btn" data-a="syncOut">Fă backup acum</button><button class="btn ghost" data-a="bkLater">Mai târziu</button></div></div>`;
+ACT.bkLater = () => { S().bkLater = addDays(today(), 2); Store.save(); A.refresh(); };
 
 /* ---------- import + unire ---------- */
 const byId = (a, b, pick) => { const m = new Map(); (a || []).forEach((x) => x && x.id && m.set(x.id, x)); (b || []).forEach((x) => { if (!x || !x.id) return; const o = m.get(x.id); m.set(x.id, o ? pick(o, x) : x); }); return [...m.values()]; };
@@ -63,17 +74,26 @@ function mergeState(inc, fromName) {
   const s = S(); settle();
   const ch = { days: 0, tasks: 0, trades: 0 };
   // taskuri și obiective
-  const nT = byId(s.tasks, inc.tasks, (o, x) => Object.assign({}, o, x, { arch: o.arch || x.arch }));
+  // câștigă varianta modificată mai recent; fără oră pe niciuna (taskuri vechi), ca înainte
+  const nT = byId(s.tasks, inc.tasks, (o, x) => {
+    const incNewer = (x.upd || 0) > (o.upd || 0) || (!x.upd && !o.upd);
+    return Object.assign({}, incNewer ? o : x, incNewer ? x : o, { arch: o.arch || x.arch });
+  });
   ch.tasks = nT.length - s.tasks.length; s.tasks = nT;
   s.goals = byId(s.goals, inc.goals, (o, x) => Object.assign({}, o, x, { done: Math.max(+o.done || 0, +x.done || 0) }));
   // zile
   const changed = [];
   for (const k in (inc.days || {})) {
     const a = s.days[k] || {}, b = inc.days[k] || {}; const before = JSON.stringify(a);
+    // bifele anulate sunt ținute minte cu ora lor: o bifă mai veche decât anularea nu mai revine
+    const und = Object.assign({}, a.undone || {});
+    for (const id in (b.undone || {})) und[id] = Math.max(+und[id] || 0, +b.undone[id] || 0);
     const done = Object.assign({}, a.done || {});
-    for (const id in (b.done || {})) { const o = done[id], x = b.done[id]; if (!o) done[id] = x; else done[id] = Object.assign({}, o, x, { ph: o.ph || x.ph, ai: o.ai || x.ai, aiWhy: o.aiWhy || x.aiWhy }); }
+    for (const id in (b.done || {})) { const o = done[id], x = b.done[id]; if (!x) continue; if (!o) { if (!(und[id] >= (+x.t || 0))) done[id] = x; } else done[id] = Object.assign({}, o, x, { ph: o.ph || x.ph, ai: o.ai || x.ai, aiWhy: o.aiWhy || x.aiWhy }); }
+    for (const id in done) if (und[id] && und[id] >= (+(done[id] || {}).t || 0)) delete done[id];
     const mood = Object.assign({}, b.mood || {}, a.mood || {}); for (const sl in (b.mood || {})) { if (!a.mood || !a.mood[sl] || (!a.mood[sl].mix && b.mood[sl].mix)) mood[sl] = b.mood[sl]; }
     const nd = Object.assign({}, a, { done, mood }); if (b.freeze || a.freeze) nd.freeze = a.freeze || b.freeze;
+    if (Object.keys(und).length) nd.undone = und;
     if (JSON.stringify(nd) !== before) { s.days[k] = nd; changed.push(k); }
   }
   ch.days = changed.length;
@@ -101,7 +121,11 @@ function mergeState(inc, fromName) {
   if (inc.trade && typeof inc.trade === 'object') {
     const t = s.trade = s.trade || {}; const it = inc.trade;
     const before = (t.trades || []).length;
-    t.trades = byId(t.trades, it.trades, (o, x) => (o.open && !x.open ? x : !o.open && x.open ? o : (x.tc || x.t || 0) >= (o.tc || o.t || 0) ? x : o)).sort((a, b) => a.day < b.day ? -1 : a.day > b.day ? 1 : a.t - b.t).slice(-300);
+    // tradeurile șterse sunt ținute minte, ca importul să nu le readucă
+    const del = Object.assign({}, t.del || {}); for (const id in (it.del || {})) del[id] = Math.max(+del[id] || 0, +it.del[id] || 0);
+    const old = Date.now() - 180 * 864e5; for (const id in del) if (del[id] < old) delete del[id];
+    t.del = del;
+    t.trades = byId(t.trades, it.trades, (o, x) => (o.open && !x.open ? x : !o.open && x.open ? o : (x.tc || x.t || 0) > (o.tc || o.t || 0) ? x : o)).filter((x) => !del[x.id]).sort((a, b) => a.day < b.day ? -1 : a.day > b.day ? 1 : a.t - b.t).slice(-300);
     ch.trades = t.trades.length - before;
     t.unlocked = t.unlocked || it.unlocked; t.on = t.on || it.on;
     if ((it.setT || 0) > (t.setT || 0)) Object.assign(t, { goal: it.goal, maxT: it.maxT, maxL: it.maxL, check: it.check, setT: it.setT });
@@ -114,9 +138,18 @@ ACT.syncFile = async (inp) => {
   const f = inp.files && inp.files[0]; if (!f) return;
   let obj; try { obj = JSON.parse(await f.text()); } catch (e) { A.toast('Fișierul nu e de la Ascend'); return; }
   if (!obj || obj.app !== 'ascend' || !obj.state) { A.toast('Fișierul nu e de la Ascend'); return; }
-  if (obj.dev === devId()) { A.toast('E fișierul făcut chiar aici. Importă-l pe celălalt aparat.'); return; }
+  // propriul backup se poate importa aici doar dacă aplicația e goală (de ex. după „Ia-o de la capăt”)
+  if (obj.dev === devId() && S().start) { A.toast('E fișierul făcut chiar aici. Importă-l pe celălalt aparat.'); return; }
   const st = A.ui.syncSt = { busy: true, msg: 'Unesc datele…' }; A.refresh();
   let n = 0; for (const pid in (obj.photos || {})) { const p = obj.photos[pid]; if (p && typeof p.d === 'string' && /^data:image\//.test(p.d)) { if (!(await Store.getPhoto(pid))) { await Store.savePhoto(pid, p); n++; } } }
+  if (!S().start) {
+    // aplicația e goală: restaurăm backup-ul întreg (aspect, teme, cristale), nu doar unim
+    A.STATE.set(A.normalize(Object.assign(A.DEF(), JSON.parse(JSON.stringify(obj.state)))));
+    Object.keys(S().days).forEach((k) => Store.save(k)); Store.save(); A.invalidate(); A.process(); A.applyTheme();
+    A.ui.syncSt = null; A.vib(20); A.go('home', {}, { reset: true });
+    setTimeout(() => A.toast('Progresul tău a revenit'), 600);
+    return;
+  }
   const r = mergeState(obj.state, obj.from === 'tel' ? 'telefon' : 'Claude');
   r.changed.forEach((k) => Store.save(k)); Store.save(); A.invalidate(); A.process(); A.applyTheme();
   st.busy = false; st.res = { days: r.ch.days, trades: Math.max(0, r.ch.trades), tasks: Math.max(0, r.ch.tasks), photos: n, from: obj.from };

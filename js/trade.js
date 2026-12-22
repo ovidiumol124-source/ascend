@@ -164,7 +164,7 @@ const afterChange = (msg) => { Store.save(); A.refresh(); A.toast(msg); if (ui.f
 ACT.tDelT = (el) => {
   const id = el.dataset.id;
   if (ui.del !== id) { ui.del = id; A.vib(10); el.innerHTML = 'Sigur? Apasă din nou'; el.style.background = '#FF6B6B'; el.style.color = '#fff'; el.style.borderColor = '#FF6B6B'; el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.06)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'cubic-bezier(.2,.9,.3,1.3)' }); clearTimeout(ui.delT); ui.delT = setTimeout(() => { if (ui.del === id && el.isConnected) { ui.del = null; el.innerHTML = '🗑 Șterge'; el.style.background = ''; el.style.color = '#FF6B6B'; el.style.borderColor = 'rgba(255,107,107,.45)'; } }, 4000); return; }
-  const t = T(); t.trades = t.trades.filter((x) => x.id !== id); ui.del = null; A.vib(20); afterChange('Trade șters');
+  const t = T(); t.trades = t.trades.filter((x) => x.id !== id); t.del = t.del || {}; t.del[id] = Date.now(); ui.del = null; A.vib(20); afterChange('Trade șters');
 };
 const ed = {};
 const editHtml = () => `<h2>Editează</h2><div class="muted" style="margin-bottom:10px">${esc(A.niceDate(ed.x.day))}${ed.x.sum ? ' · rezultatul zilei' : ' · ' + esc(ed.x.inst)}</div>${pnlField(ed, 'e', ed.x.sum ? 'P&L total al zilei' : 'Rezultat', 'ex: 120', true)}${ed.x.sum ? `<div class="grid2"><div class="field"><span>Câte trades</span><input class="in" type="number" min="1" max="50" data-in="eIn" data-k="cnt" value="${esc(ed.cnt)}"></div><div class="field"><span>Câte câștigătoare</span><input class="in" type="number" min="0" max="50" data-in="eIn" data-k="wins" value="${esc(ed.wins)}"></div></div>` : ''}<button class="btn" data-a="eSave">Salvează</button><button class="btn ghost" data-a="eBack" style="margin-top:8px">Înapoi</button>`;
@@ -172,7 +172,7 @@ ACT.tEdit = (el) => { const x = T().trades.find((y) => y.id === el.dataset.id); 
 ACT.eIn = (el) => { ed[el.dataset.k] = el.value; };
 ACT.eSign = (el) => pnlSign(ed, el, () => A.reSheet(editHtml()));
 ACT.eBack = () => ACT.tView({ dataset: { id: ed.x.id }, closest: () => true });
-ACT.eSave = () => { const v = pnlVal(ed); if (!isFinite(v)) { A.toast('Scrie rezultatul în $'); return; } const x = ed.x; x.pnl = v; if (x.sum) { const c = Math.max(1, Math.min(50, parseInt(ed.cnt, 10) || 1)); x.cnt = c; x.wins = Math.max(0, Math.min(c, parseInt(ed.wins, 10) || 0)); } afterChange('Salvat'); };
+ACT.eSave = () => { const v = pnlVal(ed); if (!isFinite(v)) { A.toast('Scrie rezultatul în $'); return; } const x = ed.x; x.pnl = v; x.tc = Date.now(); if (x.sum) { const c = Math.max(1, Math.min(50, parseInt(ed.cnt, 10) || 1)); x.cnt = c; x.wins = Math.max(0, Math.min(c, parseInt(ed.wins, 10) || 0)); } afterChange('Salvat'); };
 
 /* ---------- reguli ---------- */
 const st = {};
