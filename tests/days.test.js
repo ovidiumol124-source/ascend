@@ -102,11 +102,66 @@ test('o zi trecută golită se îngheață din nou dacă luna mai are îngheță
 test('starea unei zile trecute se poate alege, schimba și șterge', () => withState((S) => {
   const k = addDays(t, -1);
   ok(A.setDayMood(k, 'p', 'Calm'));
-  eq(S.days[k].mood.p, { e: 'Calm', mix: null, txt: '' });
+  { const m = S.days[k].mood.p; eq([m.e, m.mix, m.txt, m.manual, typeof m.t], ['Calm', null, '', true, 'number']); }
   eq(A.setDayMood(k, 'p', 'Inexistent'), false);
   eq(A.setDayMood(k, 'x', 'Calm'), false, 'slot greșit');
   eq(A.setDayMood(t, 'p', 'Calm'), false, 'azi');
   ok(A.setDayMood(k, 'p', null));
   ok(!('mood' in S.days[k]), 'starea goală a rămas');
 }));
+
+/* ---------- reparații după revizuire ---------- */
+test('debifarea unui săptămânal nu atinge o bifă mai veche de 7 zile', () => withState((S) => {
+  const k = addDays(t, -7), h = wkStart(k);
+  if (h >= k) return; // ziua de acum 7 zile e luni: cazul nu există azi
+  const tk = task({ freq: 'sapt' }); S.tasks.push(tk);
+  S.days[h] = { done: { [tk.id]: { t: 1, ph: null } } };
+  eq(A.setPastDone(tk.id, k, false), false);
+  ok(S.days[h].done[tk.id], 'bifa veche a fost ștearsă'); eq(S.cry, 10);
+}));
+
+test('debifarea fără destule cristale nu lasă bifa din nou să dea cristale gratis', () => withState((S) => {
+  const k = addDays(t, -1), tk = task(); S.tasks.push(tk);
+  A.setPastDone(tk.id, k, true); S.cry = 1; // a cheltuit cristalele
+  A.setPastDone(tk.id, k, false); eq(S.cry, 0);
+  A.setPastDone(tk.id, k, true); eq(S.cry, 1, 'a doua bifă a plătit cristalele nedatorate');
+  A.setPastDone(tk.id, k, false); A.setPastDone(tk.id, k, true);
+  eq(S.cry, 1, 'bucla bifează/debifează tot dă cristale');
+}));
+
+test('bonusul de 7 zile se dă o singură dată pe săptămână', () => withState((S) => {
+  const tk = task(); S.tasks.push(tk); S.bonus = {};
+  for (let i = 0; i < 7; i++) S.days[addDays(t, -i)] = { done: { [tk.id]: { t: 1, ph: null } } };
+  A.invalidate(); eq(A.C().streak, 7);
+  eq(A.streakBonus(), 25); eq(S.cry, 35);
+  eq(A.streakBonus(), 0, 'de două ori în aceeași zi');
+  S.bonus = { ['w' + wkStart(t)]: 1 }; // primit deja în altă zi din săptămâna asta
+  eq(A.streakBonus(), 0, 'de două ori în aceeași săptămână'); eq(S.cry, 35);
+}));
+
+test('sincronizarea nu readuce înghețarea unei zile bifate între timp', () => {
+  const nd = A.mergeDay({ done: { x: { t: 5, ph: null, late: true } } }, { freeze: true });
+  ok(!('freeze' in nd), 'ziua bifată a rămas înghețată'); eq(nd.done.x.late, true);
+  eq(A.mergeDay({}, { freeze: true }).freeze, true, 'o zi goală înghețată pe celălalt dispozitiv');
+  eq(A.countFreezes({ '2026-11-03': { freeze: true }, '2026-12-01': { freeze: true }, '2026-12-09': { freeze: true }, '2026-12-10': {} }), { '2026-11': 1, '2026-12': 2 });
+});
+
+test('starea schimbată păstrează textul scris și nu mai e suprascrisă de AI', () => withState((S) => {
+  const k = addDays(t, -1);
+  S.days[k] = { mood: { s: { e: 'Trist', mix: [{ e: 'Trist', p: 100 }], txt: 'zi grea la muncă' } } };
+  A.setDayMood(k, 's', 'Calm');
+  const m = S.days[k].mood.s;
+  eq([m.e, m.txt, m.mix, m.manual], ['Calm', 'zi grea la muncă', null, true]);
+  ok(!A.aiPending().em.some(([d, sl]) => d === k && sl === 's'), 'AI-ul ar reanaliza starea aleasă de mână');
+}));
+
+test('sincronizarea păstrează starea schimbată de mână și pe cea ștearsă', () => {
+  const orig = { e: 'Trist', mix: [{ e: 'Trist', p: 100 }], txt: 'zi grea' };
+  const edit = { e: 'Calm', mix: null, txt: 'zi grea', manual: true, t: 100 };
+  eq(A.mergeDay({ mood: { s: edit } }, { mood: { s: orig } }).mood.s.e, 'Calm', 'importul a readus starea veche');
+  eq(A.mergeDay({ mood: { s: orig } }, { mood: { s: edit } }).mood.s.e, 'Calm', 'schimbarea nu a ajuns pe celălalt dispozitiv');
+  const del = A.mergeDay({ moodDel: { s: 200 } }, { mood: { s: orig } });
+  ok(!del.mood || !del.mood.s, 'starea ștearsă a revenit');
+  eq(A.mergeDay({ moodDel: { s: 50 } }, { mood: { s: edit } }).mood.s.e, 'Calm', 'o alegere nouă după ștergere');
+});
 })();

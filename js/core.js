@@ -256,6 +256,15 @@ A.C = function compute() {
 A.chProgress = (ch) => { let n = 0; for (let d = ch.from; d <= today() && d <= ch.to; d = addDays(d, 1)) { const dn = (S.days[d] || {}).done || {}; if (Object.keys(dn).some((id) => { const tk = S.tasks.find((x) => x.id === id); return tk && tk.cat === ch.cat; })) n++; } return n; };
 
 /* daily processing: auto freezes, streak bonus */
+// +25 cristale la fiecare 7 zile de serie, cel mult o dată pe săptămână
+// (zilele trecute se pot modifica, deci seria poate fi „reglată”; o serie reală atinge 7, 14… în săptămâni diferite)
+A.streakBonus = () => {
+  const t = today(), wk = 'w' + wkStart(t), c = A.C();
+  if (!(c.streak > 0 && c.streak % 7 === 0) || S.bonus[t] || S.bonus[wk]) return 0;
+  S.bonus[wk] = 1; S.cry += 25; Store.save(); return 25;
+};
+// câte înghețări a folosit fiecare lună, numărate din zilele înghețate
+A.countFreezes = (days) => { const o = {}; for (const k in days) if (days[k] && days[k].freeze) { const m = k.slice(0, 7); o[m] = (o[m] || 0) + 1; } return o; };
 // o zi ratată primește automat o înghețare dacă ziua dinainte a fost bună și luna mai are înghețări (max. 2)
 A.freezeIfMissed = (k) => {
   const day = S.days[k] || {}; const act = day.done && Object.keys(day.done).length > 0;

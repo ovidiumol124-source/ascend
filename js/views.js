@@ -123,7 +123,7 @@ function complete(tk, pid, el, ai) {
   if (s.acts.length > 30) s.acts = s.acts.slice(-30);
   Store.save(t); Store.save(); A.invalidate();
   const c = A.C();
-  if (c.streak > 0 && c.streak % 7 === 0 && !s.bonus[t]) { s.bonus[t] = 1; s.cry += 25; setTimeout(() => A.toast(`${c.streak} zile la rând! +25 cristale`), 900); }
+  if (A.streakBonus()) setTimeout(() => A.toast(`${c.streak} zile la rând! +25 cristale`), 900);
   const row = el && el.isConnected ? el.closest('.task') : document.querySelector(`.task[data-id="${tk.id}"]`);
   if (row) {
     row.classList.add('done');

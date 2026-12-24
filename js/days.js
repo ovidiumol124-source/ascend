@@ -21,25 +21,37 @@ A.pastTasks = (k) => {
   return daily.concat(weekly).map((tk) => ({ tk, done: !!holder(tk, k) }));
 };
 
+// cristalele rămase datorate la o debifare, din ziua (sau săptămâna) task-ului; le scoate din evidență
+const takeOwed = (tk, k) => {
+  let n = 0;
+  for (const d of (tk.freq === 'sapt' ? weekOf(k) : [k])) {
+    const o = S().days[d] && S().days[d].owe; if (!o || !o[tk.id]) continue;
+    n += o[tk.id]; delete o[tk.id]; if (!Object.keys(o).length) delete S().days[d].owe;
+  }
+  return n;
+};
 const touch = (k) => { Store.save(k); Store.save(); A.invalidate(); };
 
 A.setPastDone = (id, k, on) => {
   if (!A.canEditDay(k)) return false;
   const s = S(), tk = s.tasks.find((x) => x.id === id); if (!tk || !A.alive(tk, k)) return false;
-  const h = holder(tk, k);
+  const h = holder(tk, k), v = CRY[tk.freq][tk.diff];
   if (on) {
     if (h) return false;
     const d = s.days[k] = s.days[k] || {}; d.done = d.done || {};
     d.done[id] = { t: Date.now(), ph: null, late: true };
     if (d.undone) delete d.undone[id];
-    s.cry += CRY[tk.freq][tk.diff];
+    s.cry += Math.max(0, v - takeOwed(tk, k));
     if (d.freeze) { delete d.freeze; const m = k.slice(0, 7); s.frz[m] = Math.max(0, (s.frz[m] || 0) - 1); }
     touch(k); return true;
   }
-  if (!h) return false;
+  // bifa unui săptămânal poate sta într-o zi mai veche de 7 zile: aceea nu se mai schimbă
+  if (!h || !(A.canEditDay(h) || h === today())) return false;
   const d = s.days[h];
   delete d.done[id]; d.undone = d.undone || {}; d.undone[id] = Date.now();
-  s.cry = Math.max(0, s.cry - CRY[tk.freq][tk.diff]);
+  // fără destule cristale, restul rămâne datorat: următoarea bifă a task-ului îl plătește întâi
+  const take = Math.min(s.cry, v); s.cry -= take;
+  if (take < v) { d.owe = d.owe || {}; d.owe[id] = v - take; }
   if (h < today() && !Object.keys(d.done).length) A.freezeIfMissed(h);
   touch(h); return true;
 };
@@ -48,8 +60,17 @@ A.setDayMood = (k, sl, e) => {
   if (!A.canEditDay(k) || !SLOTS.includes(sl)) return false;
   if (e != null && !D.EMO.some((x) => x.name === e)) return false;
   const s = S(), d = s.days[k] = s.days[k] || {};
-  if (e == null) { if (!d.mood || !d.mood[sl]) return false; delete d.mood[sl]; if (!Object.keys(d.mood).length) delete d.mood; }
-  else { d.mood = d.mood || {}; d.mood[sl] = { e, mix: null, txt: '' }; }
+  // „manual” + ora: sincronizarea păstrează alegerea cea mai nouă, iar AI-ul nu o mai rescrie;
+  // ștergerea e ținută minte în moodDel, ca un import să nu readucă starea
+  if (e == null) {
+    if (!d.mood || !d.mood[sl]) return false;
+    delete d.mood[sl]; if (!Object.keys(d.mood).length) delete d.mood;
+    d.moodDel = d.moodDel || {}; d.moodDel[sl] = Date.now();
+  } else {
+    d.mood = d.mood || {}; const old = d.mood[sl];
+    d.mood[sl] = { e, mix: null, txt: (old && old.txt) || '', manual: true, t: Date.now() };
+    if (d.moodDel) { delete d.moodDel[sl]; if (!Object.keys(d.moodDel).length) delete d.moodDel; }
+  }
   touch(k); return true;
 };
 
@@ -79,7 +100,7 @@ ACT.dayMoodSl = (el) => { ui.daySl = el.dataset.v; A.reSheet(dayHtml(ui.dayK)); 
 ACT.dayMood = (el) => { if (A.setDayMood(ui.dayK, ui.daySl || 'm', el.dataset.v || null)) redraw(); };
 ACT.dayChk = (el) => {
   const k = ui.dayK, it = A.pastTasks(k).find((x) => x.tk.id === el.dataset.id); if (!it) return;
-  if (!A.setPastDone(it.tk.id, k, !it.done)) { A.toast('Bifa e deja pusă în altă zi din săptămâna asta'); return; }
+  if (!A.setPastDone(it.tk.id, k, !it.done)) { A.toast('Bifa e în altă zi din săptămână și nu se poate schimba de aici'); return; }
   A.vib && A.vib(it.done ? 10 : 18); redraw();
 };
 })();

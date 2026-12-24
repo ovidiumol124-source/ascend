@@ -70,6 +70,32 @@ ACT.bkLater = () => { S().bkLater = addDays(today(), 2); Store.save(); A.refresh
 
 /* ---------- import + unire ---------- */
 const byId = (a, b, pick) => { const m = new Map(); (a || []).forEach((x) => x && x.id && m.set(x.id, x)); (b || []).forEach((x) => { if (!x || !x.id) return; const o = m.get(x.id); m.set(x.id, o ? pick(o, x) : x); }); return [...m.values()]; };
+// unește o zi de aici (a) cu aceeași zi din import (b)
+A.mergeDay = (a, b) => {
+  // bifele anulate sunt ținute minte cu ora lor: o bifă mai veche decât anularea nu mai revine
+  const und = Object.assign({}, a.undone || {});
+  for (const id in (b.undone || {})) und[id] = Math.max(+und[id] || 0, +b.undone[id] || 0);
+  const done = Object.assign({}, a.done || {});
+  for (const id in (b.done || {})) { const o = done[id], x = b.done[id]; if (!x) continue; if (!o) { if (!(und[id] >= (+x.t || 0))) done[id] = x; } else done[id] = Object.assign({}, o, x, { ph: o.ph || x.ph, ai: o.ai || x.ai, aiWhy: o.aiWhy || x.aiWhy }); }
+  for (const id in done) if (und[id] && und[id] >= (+(done[id] || {}).t || 0)) delete done[id];
+  // starea: o alegere făcută de mână câștigă după oră; altfel rămâne cea de aici, dacă nu cea din import are analiza AI
+  const mood = Object.assign({}, b.mood || {}, a.mood || {});
+  for (const sl in (b.mood || {})) {
+    const o = a.mood && a.mood[sl], x = b.mood[sl];
+    if (!o) mood[sl] = x;
+    else if (o.manual || x.manual) { if ((+x.t || 0) > (+o.t || 0)) mood[sl] = x; }
+    else if (!o.mix && x.mix) mood[sl] = x;
+  }
+  // stările șterse sunt ținute minte cu ora lor, ca bifele anulate
+  const del = Object.assign({}, a.moodDel || {});
+  for (const sl in (b.moodDel || {})) del[sl] = Math.max(+del[sl] || 0, +b.moodDel[sl] || 0);
+  for (const sl in del) if (mood[sl] && (+mood[sl].t || 0) <= del[sl]) delete mood[sl];
+  const nd = Object.assign({}, a, { done, mood }); if (b.freeze || a.freeze) nd.freeze = a.freeze || b.freeze;
+  if (Object.keys(done).length) delete nd.freeze; // o zi bifată nu mai e înghețată
+  if (Object.keys(und).length) nd.undone = und;
+  if (Object.keys(del).length) nd.moodDel = del;
+  return nd;
+};
 function mergeState(inc, fromName) {
   const s = S(); settle();
   const ch = { days: 0, tasks: 0, trades: 0 };
@@ -84,19 +110,12 @@ function mergeState(inc, fromName) {
   // zile
   const changed = [];
   for (const k in (inc.days || {})) {
-    const a = s.days[k] || {}, b = inc.days[k] || {}; const before = JSON.stringify(a);
-    // bifele anulate sunt ținute minte cu ora lor: o bifă mai veche decât anularea nu mai revine
-    const und = Object.assign({}, a.undone || {});
-    for (const id in (b.undone || {})) und[id] = Math.max(+und[id] || 0, +b.undone[id] || 0);
-    const done = Object.assign({}, a.done || {});
-    for (const id in (b.done || {})) { const o = done[id], x = b.done[id]; if (!x) continue; if (!o) { if (!(und[id] >= (+x.t || 0))) done[id] = x; } else done[id] = Object.assign({}, o, x, { ph: o.ph || x.ph, ai: o.ai || x.ai, aiWhy: o.aiWhy || x.aiWhy }); }
-    for (const id in done) if (und[id] && und[id] >= (+(done[id] || {}).t || 0)) delete done[id];
-    const mood = Object.assign({}, b.mood || {}, a.mood || {}); for (const sl in (b.mood || {})) { if (!a.mood || !a.mood[sl] || (!a.mood[sl].mix && b.mood[sl].mix)) mood[sl] = b.mood[sl]; }
-    const nd = Object.assign({}, a, { done, mood }); if (b.freeze || a.freeze) nd.freeze = a.freeze || b.freeze;
-    if (Object.keys(und).length) nd.undone = und;
+    const a = s.days[k] || {}, before = JSON.stringify(a);
+    const nd = A.mergeDay(a, inc.days[k] || {});
     if (JSON.stringify(nd) !== before) { s.days[k] = nd; changed.push(k); }
   }
   ch.days = changed.length;
+  s.frz = A.countFreezes(s.days); // din zilele unite, nu din contoarele celor două dispozitive
   // cristale
   const L = Object.assign({}, s.ledger); for (const d in (inc.ledger || {})) { const x = inc.ledger[d] || {}, o = L[d] || { e: 0, s: 0 }; L[d] = { e: Math.max(+o.e || 0, +x.e || 0), s: Math.max(+o.s || 0, +x.s || 0) }; }
   s.ledger = L; s.cry = Math.max(0, total(L)); s.cryMark = s.cry;
@@ -111,7 +130,6 @@ function mergeState(inc, fromName) {
   if (!s.name && inc.name) s.name = inc.name;
   if (inc.pause && (!s.pause || inc.pause.to > s.pause.to)) s.pause = inc.pause;
   s.bonus = Object.assign({}, inc.bonus || {}, s.bonus || {});
-  s.frz = Object.assign({}, inc.frz || {}, s.frz || {});
   s.notif = Object.assign({}, inc.notif || {}, s.notif || {});
   s.resp = Object.assign({}, inc.resp || {}, s.resp || {});
   s.acts = byId(s.acts, inc.acts, (o) => o).sort((a, b) => (a.t || 0) - (b.t || 0)).slice(-30);
@@ -161,7 +179,7 @@ ACT.syncFile = async (inp) => {
 async function blobFromData(d) { const r = await fetch(d); return r.blob(); }
 A.aiPending = () => {
   const s = S(), since = addDays(today(), -45); const ph = [], em = [];
-  for (const k in s.days) { if (k < since) continue; const d = s.days[k]; for (const id in (d.done || {})) { const e = d.done[id]; const tk = s.tasks.find((x) => x.id === id); if (e && e.ph && !e.ai && tk && tk.ai) ph.push([k, id]); } for (const sl in (d.mood || {})) { const m = d.mood[sl]; if (m && m.txt && !m.mix) em.push([k, sl]); } }
+  for (const k in s.days) { if (k < since) continue; const d = s.days[k]; for (const id in (d.done || {})) { const e = d.done[id]; const tk = s.tasks.find((x) => x.id === id); if (e && e.ph && !e.ai && tk && tk.ai) ph.push([k, id]); } for (const sl in (d.mood || {})) { const m = d.mood[sl]; if (m && m.txt && !m.mix && !m.manual) em.push([k, sl]); } }
   return { ph, em };
 };
 A.aiCatchUp = async () => {
