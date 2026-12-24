@@ -180,7 +180,7 @@ A.invalidate = () => { cache = null; };
 const inPause = (k) => S.pause && k >= S.pause.from && k <= S.pause.to;
 const alive = (t, k) => (t.created || S.start) <= k && (!t.arch || t.arch > k);
 const onDay = (t, k) => !Array.isArray(t.days) || !t.days.length || t.days.includes((parse(k).getDay() + 6) % 7);
-A.onDay = onDay;
+A.onDay = onDay; A.alive = alive;
 const rankOf = (r) => {
   let i = 0; while (i < 7 && r >= D.RANKT[i + 1]) i++;
   const lo = D.RANKT[i], hi = D.RANKT[i + 1], f = (r - lo) / (hi - lo);
@@ -256,17 +256,21 @@ A.C = function compute() {
 A.chProgress = (ch) => { let n = 0; for (let d = ch.from; d <= today() && d <= ch.to; d = addDays(d, 1)) { const dn = (S.days[d] || {}).done || {}; if (Object.keys(dn).some((id) => { const tk = S.tasks.find((x) => x.id === id); return tk && tk.cat === ch.cat; })) n++; } return n; };
 
 /* daily processing: auto freezes, streak bonus */
+// o zi ratată primește automat o înghețare dacă ziua dinainte a fost bună și luna mai are înghețări (max. 2)
+A.freezeIfMissed = (k) => {
+  const day = S.days[k] || {}; const act = day.done && Object.keys(day.done).length > 0;
+  if (act || day.freeze || inPause(k)) return false;
+  const prev = addDays(k, -1); const prevOk = prev < S.start || A.taskDoneAny(prev) || (S.days[prev] && S.days[prev].freeze);
+  const m = k.slice(0, 7);
+  if (!prevOk || (S.frz[m] || 0) >= 2) return false;
+  S.frz[m] = (S.frz[m] || 0) + 1; S.days[k] = Object.assign({}, day, { freeze: true }); Store.save(k);
+  return true;
+};
 A.process = () => {
   const t = today(); if (!S.start) return;
   let k = S.lastProc ? addDays(S.lastProc, 1) : S.start;
   let changed = false;
-  for (; k < t; k = addDays(k, 1)) {
-    const day = S.days[k] || {}; const act = day.done && Object.keys(day.done).length > 0;
-    if (act || day.freeze || inPause(k)) continue;
-    const prev = addDays(k, -1); const prevOk = prev < S.start || A.taskDoneAny(prev) || (S.days[prev] && S.days[prev].freeze);
-    const m = k.slice(0, 7);
-    if (prevOk && (S.frz[m] || 0) < 2) { S.frz[m] = (S.frz[m] || 0) + 1; S.days[k] = Object.assign({}, day, { freeze: true }); Store.save(k); changed = true; }
-  }
+  for (; k < t; k = addDays(k, 1)) if (A.freezeIfMissed(k)) changed = true;
   if (S.lastProc !== addDays(t, -1)) { S.lastProc = addDays(t, -1); changed = true; }
   if (changed) { Store.save(); A.invalidate(); }
 };

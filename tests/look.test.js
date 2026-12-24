@@ -1,10 +1,7 @@
 /* Ascend — teste pentru personaj și customizare. Rulează în browser: tests/index.html */
 (() => {
 'use strict';
-const results = [];
-const test = (name, fn) => { try { fn(); results.push({ name, ok: true }); } catch (e) { results.push({ name, ok: false, err: e && e.message ? e.message : String(e) }); } };
-const eq = (a, b, msg) => { const x = JSON.stringify(a), y = JSON.stringify(b); if (x !== y) throw new Error((msg || 'diferit') + `\n  primit:   ${x}\n  așteptat: ${y}`); };
-const ok = (v, msg) => { if (!v) throw new Error(msg || 'condiție falsă'); };
+const { test, eq, ok } = window.T;
 const D = window.D, DEF = A.DEF, keys = (L) => L.map((x) => x[0]);
 
 // un SVG desenat corect: fără valori lipsă, NaN sau variabile neînlocuite, și se poate citi ca XML
@@ -135,10 +132,4 @@ test('Aleator nu alege nimic necumpărat și dă mereu o ținută validă', () =
   }
 });
 
-/* ---------- raport ---------- */
-const bad = results.filter((r) => !r.ok);
-document.getElementById('sum').innerHTML = bad.length ? `<span class="bad">${bad.length} din ${results.length} teste au picat</span>` : `<span class="ok">Toate cele ${results.length} teste au trecut</span>`;
-document.getElementById('out').innerHTML = results.map((r) => `<li class="${r.ok ? 'ok' : 'bad'}">${r.ok ? '✓' : '✗'} ${A.esc(r.name)}${r.err ? `<pre>${A.esc(r.err)}</pre>` : ''}</li>`).join('');
-document.title = (bad.length ? 'PICAT ' : 'OK ') + (results.length - bad.length) + '/' + results.length;
-window.TEST_RESULTS = { total: results.length, failed: bad };
 })();
