@@ -1,4 +1,4 @@
-const C = 'ascend-v18';
+const C = 'ascend-v19';
 const FILES = ['./', 'index.html', 'manifest.json', 'css/app.css', 'js/scenes.js', 'js/body.js', 'js/data.js', 'js/core.js', 'js/ui.js', 'js/i18n.js', 'js/views.js', 'js/insights.js', 'js/trade.js', 'js/sync.js', 'js/app.js', 'icons/icon-192.png', 'icons/icon-512.png'];
 const WAIT = 2500; // cât așteptăm internetul înainte să pornim din copia salvată
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(C).then((c) => c.addAll(FILES.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
