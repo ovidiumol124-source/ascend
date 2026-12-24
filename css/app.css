@@ -255,3 +255,5 @@ textarea.in{height:auto;min-height:70px;padding:12px 14px;resize:none;line-heigh
 .qart{flex:1;background:radial-gradient(circle at 50% 35%,#4a4a4a,#151515 70%);padding:14px 8px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 0 10px rgba(255,255,255,.15))}
 .qart svg{animation:floaty 4s ease-in-out infinite}
 @keyframes qin{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+.cal .d.ed{cursor:pointer;position:relative}
+.cal .d.ed::after{content:"";position:absolute;left:6px;bottom:6px;width:5px;height:5px;border-radius:3px;background:currentColor;opacity:.55}
