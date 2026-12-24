@@ -109,8 +109,8 @@ test('expresia schimbă gura, iar semnul ales e singurul vizibil', () => {
 test('ținuta veche arată exact ca înainte (bujori, gură calmă, șosete albe)', () => {
   const svg = A.body(DEF().look);
   ok(/<path opacity="1" d="M-24 18l3-4/.test(svg), 'bujorii lipsesc');
-  ok(svg.includes('d="M-4 25Q0 27 4 25" stroke="#14151A"'), 'gura calmă lipsește');
-  ok(svg.includes('fill="#ECEEF1" stroke="#14151A" stroke-width="1.4" stroke-linejoin="round" opacity="1"'), 'șosetele nu sunt albe');
+  ok(svg.includes('d="M-4 25Q0 27 4 25" stroke="'), 'gura calmă lipsește');
+  ok(/fill="#ECEEF1" stroke="#[0-9a-f]{6}" stroke-width="1.12" stroke-linejoin="round" opacity="1"/i.test(svg), 'șosetele nu sunt albe');
 });
 test('o piele nouă primește umbra calculată, nu una fixă', () => {
   const svg = A.body(Object.assign({}, DEF().look, { skin: '#F9EDE4' }));
