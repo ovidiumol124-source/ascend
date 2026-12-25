@@ -356,7 +356,7 @@ function calHtml() {
   let total = 0;
   for (let d = 1; d <= days; d++) {
     const k = A.dkey(new Date(m.getFullYear(), m.getMonth(), d)); const p = c.dayPts[k] || 0; total += p; const r = c.dayR[k];
-    const cls = r === 'frz' ? 'frz' : r === 'pause' ? 'frz' : typeof r === 'number' && p ? (r >= 0.75 ? 'full' : 'part') : '';
+    const cls = r === 'frz' ? 'frz' : r === 'pause' ? 'frz' : typeof r === 'number' && p ? (r >= 0.75 ? 'plin' : 'part') : '';
     const ed = A.canEditDay && A.canEditDay(k); // ultimele 7 zile se pot deschide și modifica
     cells += `<div class="d ${cls} ${k === c.t ? 'today' : ''} ${ed ? 'ed tap' : ''}"${ed ? ` data-a="dayOpen" data-v="${k}" role="button" aria-label="Modifică ${esc(A.dayLabel(k))}"` : ''}><span>${d}</span><b>${r === 'frz' ? 'F' : r === 'pause' ? 'P' : p ? '+' + p : ''}</b></div>`;
   }
